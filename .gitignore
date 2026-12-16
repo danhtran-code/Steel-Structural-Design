@@ -1,0 +1,6 @@
+# Tài liệu tham chiếu (bản quyền TCVN, mô hình của khách hàng) không đưa lên git
+ref/
+output/
+node_modules/
+.venv/
+__pycache__/

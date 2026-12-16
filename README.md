@@ -1,0 +1,44 @@
+# Kiểm tra kết cấu thép theo TCVN 5575:2024
+
+Web app đọc tệp XML xuất từ bảng của ETABS (mô hình và kết quả), kiểm tra cấu kiện thép theo TCVN 5575:2024 và xuất thuyết minh Excel, PDF. Nội lực và chuyển vị lấy nguyên từ ETABS, app không giải lại mô hình. Mọi thứ chạy trong trình duyệt, tệp không gửi đi đâu.
+
+## Chạy
+
+    node serve.mjs        # rồi mở http://localhost:8080
+
+Không cần cài gói. Có thể đưa `index.html`, `css/`, `js/`, `vendor/`, `fonts/` lên bất kỳ máy chủ tĩnh nào.
+
+## Cách dùng
+
+1. Trong ETABS: chạy phân tích, *Display → Show Tables*, đánh dấu toàn bộ **Model Definition**, các bảng **Element Forces** (Columns, Beams, Braces) và **Joint Displacements**, chọn mọi tổ hợp và trường hợp tải tĩnh, xuất tất cả ra một tệp XML.
+2. Thả tệp `.xml` vào trang.
+3. Tab **Thông tin bổ sung**: những gì ETABS không có (mác thép, tải tính toán hay tiêu chuẩn, khoảng cách giằng, γc, giới hạn võng, γn). Ô nền vàng là giá trị đề xuất; sửa hoặc bấm xác nhận. Báo cáo ghi rõ mục nào chưa xác nhận.
+4. Tab **Tham số nhóm**: đặt riêng cho từng loại tiết diện nếu cần. Kiểm tra tab **Tổ hợp tải trọng**, điền **Thông tin thuyết minh**, rồi xuất.
+
+## Phạm vi
+
+- Chữ I hai trục đối xứng (kể cả chiều cao thay đổi), ống tròn, hộp, chữ C, thép góc đơn. Bê tông và loại khác được bỏ qua và ghi rõ trong báo cáo.
+- Độ bền đàn hồi (cấp 1), ổn định nén đúng tâm, nén uốn, ổn định tổng thể khi uốn, ổn định cục bộ, độ mảnh, độ võng, chuyển vị ngang.
+- Nén + uốn của thép góc và chữ C: cộng tuyến tính, kiểm tra bổ sung thiên về an toàn, không phải công thức của tiêu chuẩn.
+- Kiểm tra tại các mặt cắt (station) ETABS xuất ra. Độ võng giữa hai nút tích phân từ biểu đồ M3 của ETABS.
+- Không gồm: liên kết, bản đế, bu lông neo, móng, cầu trục, mỏi, động đất, xoắn kiềm chế, P–Δ, thép tạo hình nguội.
+- Mới thử với một tệp XML của ETABS 18.1.1. Tên cột của bảng giải phóng liên kết (Releases) và thép ống chưa đối chiếu được với tệp thật.
+
+## Mã nguồn
+
+| Tệp | Nội dung |
+|---|---|
+| `js/etabs-xml.js` | Đọc XML: mô hình, nội lực, chuyển vị; đối chiếu tổ hợp |
+| `js/mesh.js`, `js/section.js` | Sơ đồ nối thanh, đặc trưng tiết diện |
+| `js/tcvn.js`, `js/tcvn-lc.js` | Công thức TCVN 5575:2024; thép góc và chữ C |
+| `js/design.js` | Thông tin bổ sung, chiều dài tính toán, nhóm, vòng lặp kiểm tra, cảnh báo |
+| `js/calc.js` | Diễn giải từng bước, dùng chung cho Excel, PDF và giao diện |
+| `js/report-*.js` | Xuất thuyết minh |
+| `tools/edb/` | Bộ đọc `.EDB` và bộ giải khung cũ, chỉ để kiểm chứng, app không dùng |
+
+## Kiểm chứng
+
+    npm test
+    node tools/report_dump.mjs "ref/<tệp>.xml"     # xuất Excel không cần trình duyệt
+
+`ref/` chứa tiêu chuẩn có bản quyền và mô hình của công trình, không đưa lên git.

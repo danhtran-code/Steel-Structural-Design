@@ -1,0 +1,9 @@
+{
+  "name": "steel-structural-design",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Kiểm tra kết cấu thép theo TCVN 5575:2024 từ mô hình ETABS, xuất thuyết minh Excel và PDF",
+  "scripts": { "test": "node --test", "start": "node serve.mjs" },
+  "license": "UNLICENSED"
+}

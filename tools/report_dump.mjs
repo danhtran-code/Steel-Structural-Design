@@ -1,0 +1,8 @@
+// Chạy toàn bộ dây chuyền không cần trình duyệt: node tools/report_dump.mjs "<tệp.xml>" → output/
+import { readFileSync, writeFileSync, mkdirSync } from 'fs'; import { basename } from 'path';
+import { readEtabsXml } from '../js/etabs-xml.js'; import { buildMesh } from '../js/mesh.js'; import * as D from '../js/design.js'; import { buildXlsx } from '../js/report-xlsx.js';
+const load = f => { const m = { exports: {} }; new Function('module', 'exports', 'window', 'self', 'define', readFileSync(new URL(f, import.meta.url), 'utf8'))(m, m.exports, undefined, globalThis, undefined); return m.exports; };
+const p = process.argv[2], b = readFileSync(p), { model, res } = readEtabsXml(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), topo = D.topology(model, buildMesh(model)), combos = D.defaultCombos(model, res), x = D.defaultExtra(model, combos), groups = D.makeGroups(model, topo, x), design = D.runDesign(model, topo, groups, combos, res, x), n = basename(p).replace(/\.xml$/i, '');
+mkdirSync(new URL('../output/', import.meta.url), { recursive: true });
+writeFileSync(new URL(`../output/${encodeURIComponent(`Thuyet minh - ${n}.xlsx`)}`, import.meta.url), Buffer.from(await buildXlsx({ model, res, combos, design, x, warnings: model.warnings.map(m => ({ t: 'Mô hình', m })).concat(D.modelWarnings(model, res, combos, x)), info: { project: n, item: '', place: '', engineer: '', checker: '', date: new Date().toLocaleDateString('vi-VN'), file: basename(p) } }, load('../vendor/exceljs.min.js'))));
+for (const g of groups) console.log(D.CATS[g.cat], g.name, g.frames.length, g.why || `Kmax ${g.ratio.toFixed(2)}, không đạt ${g.res.filter(r => r.ratio > 1).length}`);
