@@ -10,7 +10,7 @@ Không cần cài gói. Có thể đưa `index.html`, `css/`, `js/`, `vendor/`, 
 
 ## Cách dùng
 
-1. Trong ETABS: chạy phân tích, *Display → Show Tables*, đánh dấu toàn bộ **Model Definition**, các bảng **Element Forces** (Columns, Beams, Braces) và **Joint Displacements**, chọn mọi tổ hợp và trường hợp tải tĩnh, xuất tất cả ra một tệp XML.
+1. Trong ETABS: chạy phân tích, vào *File → Export*, chọn mục xuất bảng dữ liệu ra XML, đánh dấu **tất cả** bảng đầu vào (Model Definition) và kết quả (Analysis Results), chọn **tất cả** trường hợp tải và tổ hợp, lưu thành một tệp `.xml`. App tự lấy phần cần dùng (bắt buộc có Element Forces; cần Joint Displacements để kiểm tra võng).
 2. Thả tệp `.xml` vào trang.
 3. Tab **Thông tin bổ sung**: những gì ETABS không có (mác thép, tải tính toán hay tiêu chuẩn, khoảng cách giằng, γc, giới hạn võng, γn). Ô nền vàng là giá trị đề xuất; sửa hoặc bấm xác nhận. Báo cáo ghi rõ mục nào chưa xác nhận.
 4. Tab **Tham số nhóm**: đặt riêng cho từng loại tiết diện nếu cần. Kiểm tra tab **Tổ hợp tải trọng**, điền **Thông tin thuyết minh**, rồi xuất.

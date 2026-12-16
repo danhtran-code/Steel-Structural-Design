@@ -7,7 +7,7 @@ const K = k => `<span class="${k > 1 ? 'bad' : 'ok'}">${num(k, 2)}</span>`;
 
 async function open(file) {
   if (!file) return;
-  if (!/\.xml$/i.test(file.name)) return msg(`"${file.name}" không phải tệp .XML. ${/\.(e2k|\$et|edb)$/i.test(file.name) ? 'Tệp này chỉ có mô hình, không có kết quả phân tích. ' : ''}Hãy chọn tệp XML xuất từ bảng của ETABS (Display → Show Tables), gồm cả mô hình và kết quả.`, 1);
+  if (!/\.xml$/i.test(file.name)) return msg(`"${file.name}" không phải tệp .XML. ${/\.(e2k|\$et|edb)$/i.test(file.name) ? 'Tệp này chỉ có mô hình, không có kết quả phân tích. ' : ''}Trong ETABS: File → Export → XML, chọn tất cả thông số đầu vào và kết quả.`, 1);
   try {
     msg('Đang đọc mô hình và kết quả ETABS…'); await tick(); const { model, res } = readEtabsXml(await file.arrayBuffer()), topo = D.topology(model, buildMesh(model)), combos = D.defaultCombos(model, res), x = D.defaultExtra(model, combos);
     Object.assign(S, { model, res, topo, combos, x, groups: D.makeGroups(model, topo, x) }); S.info.file = file.name; S.info.project = S.info.auto === S.info.project ? file.name.replace(/\.xml$/i, '') : S.info.project; S.info.auto = file.name.replace(/\.xml$/i, '');

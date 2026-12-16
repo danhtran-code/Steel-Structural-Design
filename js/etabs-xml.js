@@ -1,4 +1,4 @@
-// Đọc tệp XML do ETABS xuất (Display → Show Tables → xuất XML): mô hình + nội lực + chuyển vị.
+// Đọc tệp XML do ETABS xuất (File → Export → XML): mô hình + nội lực + chuyển vị.
 // Nội lực và chuyển vị lấy nguyên từ bảng kết quả ETABS, không giải lại mô hình.
 // Đơn vị trong ứng dụng: kN, mm.
 import { sectionFromDims } from './section.js';
@@ -40,7 +40,7 @@ export function readEtabsXml(src) {
   const FT = { Columns: 'Column', Beams: 'Beam', Braces: 'Brace' };
   for (const [k, v] of Object.entries(FT)) if (t(`${v} Object Connectivity`).length && !t(`Element Forces - ${k}`).length) miss.push(`Element Forces - ${k}`);
   if (!['Column', 'Beam', 'Brace'].some(v => t(`${v} Object Connectivity`).length)) miss.push('Column / Beam / Brace Object Connectivity');
-  if (miss.length) throw new XmlError(`Tệp XML thiếu bảng: ${miss.join('; ')}. Trong ETABS: Display → Show Tables, đánh dấu toàn bộ Model Definition và các bảng Element Forces, Joint Displacements, rồi xuất lại.`);
+  if (miss.length) throw new XmlError(`Tệp XML thiếu bảng: ${miss.join('; ')}. Trong ETABS: File → Export → XML, chọn tất cả bảng đầu vào và kết quả, tất cả trường hợp tải và tổ hợp, rồi xuất lại.`);
   const [fu, lu] = (pc.CurrUnits || '').toLowerCase().split(',').map(q => q.trim()), kL = LEN[lu], kF = FOR[fu];
   if (!kL || !kF) throw new XmlError(`Không hiểu đơn vị "${pc.CurrUnits}" trong bảng Program Control.`);
   const num = (o, k, d) => { const v = o[k]; if (v === undefined || v === '') { if (d !== undefined) return d; throw new XmlError(`Bảng ETABS thiếu giá trị "${k}" (${o.Name ?? o.UniqueName ?? o['Unique Name'] ?? ''}).`); } const n = +v; if (!Number.isFinite(n)) throw new XmlError(`Giá trị không phải số: ${k} = "${v}".`); return n; };

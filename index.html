@@ -7,7 +7,7 @@
 <main>
 <section id="drop" class="drop"><h2>Mở tệp kết quả ETABS (.XML)</h2><p>Thả tệp vào đây hoặc chọn từ máy. Tệp được xử lý ngay trong trình duyệt, không gửi đi đâu.</p>
 <label class="btn">Chọn tệp .XML<input id="fE" type="file" accept=".xml,.XML"></label>
-<details><summary>Cách xuất tệp XML từ ETABS</summary><ol><li>Chạy phân tích (F5), sau đó không sửa mô hình.</li><li>Display → Show Tables.</li><li>Đánh dấu toàn bộ <b>Model Definition</b>; trong <b>Analysis Results</b> đánh dấu Element Forces (Columns, Beams, Braces) và Joint Displacements.</li><li>Chọn mọi tổ hợp chịu lực và mọi trường hợp tải tĩnh.</li><li>Xuất tất cả bảng ra một tệp XML.</li></ol></details></section>
+<details><summary>Cách xuất tệp XML từ ETABS</summary><ol><li>Chạy phân tích (F5), sau đó không sửa mô hình.</li><li>Chọn <b>File → Export</b>, rồi chọn mục xuất bảng dữ liệu ra <b>XML</b>.</li><li>Đánh dấu <b>tất cả</b> các bảng: toàn bộ thông số đầu vào (Model Definition) và toàn bộ kết quả (Analysis Results).</li><li>Ở phần chọn trường hợp tải và tổ hợp, chọn <b>tất cả</b>.</li><li>Bấm OK, lưu thành một tệp .xml rồi thả vào trang này.</li></ol><p>Chọn tất cả để không sót bảng. Ứng dụng tự lấy phần cần dùng và bỏ qua phần còn lại.</p></details></section>
 <p id="msg" role="status" hidden></p>
 <div id="app" hidden>
  <div id="warn"></div>
