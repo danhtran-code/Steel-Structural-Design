@@ -16,7 +16,7 @@ async function open(file) {
 }
 function run() {
   S.design = D.runDesign(S.model, S.topo, S.groups, S.combos, S.res, S.x);
-  S.warnings = S.model.warnings.map(m => ({ t: 'Mô hình', m })).concat(D.modelWarnings(S.model, S.res, S.combos, S.x));
+  S.warnings = S.model.warnings.map(m => ({ t: 'Mô hình', m })).concat(D.modelWarnings(S.model, S.res, S.combos, S.x), D.designWarnings(S.design));
   if (S.design.missing.length) S.warnings.push({ t: 'Thiếu nội lực', m: `${S.design.missing.length} thanh không có trong bảng ETABS với tổ hợp đang chọn (${S.design.missing.slice(0, 5).join(', ')}…). Các thanh này chưa được kiểm tra đầy đủ.` });
   if (!S.combos.some(c => c.use === 'uls')) S.warnings.push({ t: 'Chưa chọn tổ hợp', m: 'Không có tổ hợp "Chịu lực" nào nên độ bền và ổn định chưa được kiểm tra.' });
   const n = D.tally(S.design);
@@ -35,7 +35,7 @@ function detail() {
   $('#det').innerHTML = `<h2>${D.CATS[g.cat]} ${esc(g.name)}: thanh ${esc(r.f.label)}, tầng ${esc(r.f.storyName)}</h2><div class="cols"><div class="tblw list"><table><thead><tr><th>Thanh</th><th>Tầng</th><th class="n">K</th></tr></thead><tbody>${g.res.map(q => `<tr class="pick${q === r ? ' sel' : ''}" data-r="${q.k}" tabindex="0"><td>${esc(q.f.label)}</td><td>${esc(q.f.storyName)}</td><td class="n">${q.gov ? K(q.ratio) : '—'}</td></tr>`).join('')}</tbody></table></div><div>${h ? `<div class="tblw"><table><thead><tr><th>Phép kiểm tra</th><th>Điều khoản</th><th>Tổ hợp</th><th class="n">x (m)</th><th class="n">K</th></tr></thead><tbody>${hs.map(q => `<tr class="pick${q === h ? ' sel' : ''}" data-c="${q.id}" tabindex="0"><td>${CHECKS[q.id][0]}</td><td>${CHECKS[q.id][1]}</td><td>${esc(q.combo)}</td><td class="n">${num(q.x / 1000, 2)}</td><td class="n">${K(q.ratio)}</td></tr>`).join('')}</tbody></table></div><h3>${CHECKS[h.id][0]}</h3><p class="note">${esc(where(h, r))}</p><div class="tblw"><table><thead><tr><th>Đại lượng</th><th>Ký hiệu</th><th>Công thức</th><th class="n">Giá trị</th><th>Đơn vị</th><th>Điều khoản</th></tr></thead><tbody>${[...materialRows(r), ...(h.s ? geomRows(h.s) : []), ...checkRows(h, r)].map(tr).join('')}</tbody></table></div>` : '<p>Không có kết quả.</p>'}</div></div>`;
 }
 // ---- tham số
-const P = [['on', 'Kiểm tra', 'b'], ['grade', 'Mác thép', 'g'], ['gm', 'γm', 'n'], ['gc', 'γc', 'n'], ['mux', 'μx', 'o'], ['Lx', 'Lx (mm)', 'o'], ['Ly', 'Ly (mm)', 'o'], ['Lb', 'Giằng cánh Lef (mm)', 'o'], ['ltb', 'Ổn định khi uốn', 'l'], ['contY', 'Cánh giữ liên tục', 'b'], ['noMy', 'Bỏ qua My', 'b'], ['a', 'Bước sườn (mm)', 'n0'], ['lim', '[λ] nén', 'n0'], ['defl', 'Võng L/n', 'n0']];
+const P = [['on', 'Kiểm tra', 'b'], ['grade', 'Mác thép', 'g'], ['gm', 'γm', 'n'], ['gc', 'γc', 'n'], ['mux', 'μx', 'o'], ['Lx', 'Lx (mm)', 'o'], ['Ly', 'Ly (mm)', 'o'], ['Lb', 'Giằng cánh Lef (mm)', 'o'], ['ltb', 'Ổn định khi uốn', 'l'], ['contY', 'Một cánh giữ liên tục', 'b'], ['noMy', 'Bỏ qua My', 'b'], ['a', 'Bước sườn (mm)', 'n0'], ['lim', '[λ] nén', 'n0'], ['defl', 'Võng L/n', 'n0']];
 function params() {
   $('#pT').innerHTML = `<thead><tr><th>Nhóm</th>${P.map(p => `<th>${p[1]}</th>`).join('')}</tr></thead><tbody>` + S.groups.map((g, i) => `<tr><td><b>${esc(g.name)}</b><br>${D.CATS[g.cat]}</td>` + P.map(([k, n, t]) => { const v = g.p[k], a = `data-i="${i}" data-k="${k}" aria-label="${n} ${esc(g.name)}"`, as = g.assumed.includes(k) ? ' class="as"' : '';
     if (t === 'b') return `<td><input type="checkbox" ${a}${v ? ' checked' : ''}></td>`;

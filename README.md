@@ -20,6 +20,10 @@ Không cần cài gói. Có thể đưa `index.html`, `css/`, `js/`, `vendor/`, 
 - Chữ I hai trục đối xứng (kể cả chiều cao thay đổi), ống tròn, hộp, chữ C, thép góc đơn. Bê tông và loại khác được bỏ qua và ghi rõ trong báo cáo.
 - Độ bền đàn hồi (cấp 1), ổn định nén đúng tâm, nén uốn, ổn định tổng thể khi uốn, ổn định cục bộ, độ mảnh, độ võng, chuyển vị ngang.
 - Nén + uốn của thép góc và chữ C: cộng tuyến tính, kiểm tra bổ sung thiên về an toàn, không phải công thức của tiêu chuẩn.
+- μ của cột theo Bảng 32, coi khung là khung tự do (có chuyển vị ngang); phân biệt một tầng và nhiều tầng, cột biên và cột giữa. Đoạn công xôn: φb theo Bảng F.2.
+- "Một cánh giữ liên tục": dầm, xà coi cánh trên được giữ; đoạn nào cánh dưới chịu nén thì vẫn kiểm tra như không có liên kết. Cột không biết cánh nào được giữ nên luôn xét trường hợp bất lợi.
+- Thanh tiết diện thay đổi: áp dụng công thức của tiết diện không đổi cho từng mặt cắt, là phép tính gần đúng.
+- Chỉ cảnh báo, không thiết kế sườn cứng. Bụng dầm quá mảnh (λ̄w > 6√(fyd/σ), Phụ lục K.2) báo không đạt.
 - Kiểm tra tại các mặt cắt (station) ETABS xuất ra. Độ võng giữa hai nút tích phân từ biểu đồ M3 của ETABS.
 - Không gồm: liên kết, bản đế, bu lông neo, móng, cầu trục, mỏi, động đất, xoắn kiềm chế, P–Δ, thép tạo hình nguội.
 - Mới thử với một tệp XML của ETABS 18.1.1. Tên cột của bảng giải phóng liên kết (Releases) và thép ống chưa đối chiếu được với tệp thật.

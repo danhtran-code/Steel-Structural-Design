@@ -22,7 +22,7 @@ export function sectionFromDims(shape, d) {
     const Ix = (bf * h ** 3 - bi * hw ** 3) / 12, Iy = (h * bf ** 3 - hw * bi ** 3) / 12;
     const am = (bf - tw) * (h - tf), J = 4 * am * am / (2 * (bf - tw) / tf + 2 * (h - tf) / tw);
     return { shape, h, bf, tf, tw, hw, bi, Af, Aw, A, Ix, Iy, Wx: 2 * Ix / h, Wy: 2 * Iy / bf, ix: Math.sqrt(Ix / A), iy: Math.sqrt(Iy / A), J, It: J,
-      S: Af * (h - tf) / 2 + 2 * tw * hw * hw / 8, Sf: Af * (h - tf) / 2, tmax: Math.max(tf, tw) };
+      Sfy: h * tw * (bf - tw) / 2, Sy: hw * tw * (bf - tw) / 2 + 2 * tf * bf * bf / 8, S: Af * (h - tf) / 2 + 2 * tw * hw * hw / 8, Sf: Af * (h - tf) / 2, tmax: Math.max(tf, tw) };
   }
   if (shape === 'C') {
     const hw = h - 2 * tf, Af = bf * tf, Aw = hw * tw, A = 2 * Af + Aw, cx = (Aw * tw / 2 + 2 * Af * bf / 2) / A;

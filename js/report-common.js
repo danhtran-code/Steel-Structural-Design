@@ -11,7 +11,7 @@ export function basis({ model, res, design, x }) {
     'Độ võng: chuyển vị nút theo ETABS; phần cong giữa hai nút tích phân từ biểu đồ mô men M3 của ETABS. Nội lực được kiểm tra tại các mặt cắt (station) mà ETABS xuất ra.',
     'Độ bền kiểm tra trong giai đoạn đàn hồi (cấp 1), không kể phát triển biến dạng dẻo. Tiết diện không bị giảm yếu (An = A).',
     'Trục x–x (trục khoẻ) ứng với trục 3 của ETABS; trục y–y ứng với trục 2. Nội lực lấy trong cùng một tổ hợp, K = mức sử dụng, đạt khi K ≤ 1.',
-    'Cấu kiện có chiều cao thay đổi được kiểm tra tại từng mặt cắt, dùng tiết diện và nội lực của chính mặt cắt đó.',
+    'Cấu kiện có chiều cao thay đổi được kiểm tra tại từng mặt cắt, dùng tiết diện và nội lực của chính mặt cắt đó. Các công thức (108), (110), (115) lập cho tiết diện không đổi nên đây là phép tính gần đúng; với cột, kèo vát nhiều cần kiểm chứng thêm bằng phân tích ổn định tổng thể, tỉ số tải trọng tới hạn trên tải trọng tính toán không nhỏ hơn γs = 1,3 (4.3.2).',
     `Cường độ: lấy trị số nhỏ hơn giữa bảng của tiêu chuẩn và khai báo trong ETABS, trừ nhóm được chọn khác. Hệ số tầm quan trọng γn = ${num(x.gn, 2)}.`,
     ...(design.groups.some(g => ['L', 'C'].includes(g.shape) && g.p.on) ? ['Thép góc đơn dùng bán kính quán tính nhỏ nhất (10.1.4). Phép kiểm tra "nén và uốn đồng thời" của thép góc và chữ C cộng tuyến tính ứng suất nén có kể φ với ứng suất uốn; đây là kiểm tra bổ sung thiên về an toàn, không phải công thức của tiêu chuẩn. Xoắn do lệch tâm uốn chưa xét.'] : []),
     ...(design.groups.some(g => g.p.on && g.p.noM) ? ['Bỏ qua mô men trong thanh giằng thép góc theo lựa chọn của người dùng (coi liên kết là khớp).'] : []),
