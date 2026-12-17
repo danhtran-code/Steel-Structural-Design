@@ -26,9 +26,9 @@ const fmt = v => (+v.toFixed(4)).toString().replace('.', ',');
 export const LOADS = { design: 'Tải tính toán (đã nhân hệ số độ tin cậy)', combo: 'Tải tiêu chuẩn, hệ số đã nằm trong tổ hợp', char: 'Tải tiêu chuẩn, chưa nhân hệ số ở đâu cả' };
 export function defaultGammas(model, mode) {
   return model.cases.map(c => { const sw = c.selfWt > 1 && c.selfWt <= 1.3 ? c.selfWt : 0;
-    if (mode === 'design') return sw || 1; // 1 = giữ nguyên trị số đã nhập khi tính võng: thiên về an toàn
     if (mode === 'combo') return 1;
-    return sw ? 1 : /Wind/i.test(c.type) ? 2.1 : /Live/i.test(c.type) ? 1.3 : /Super/i.test(c.type) ? 1.2 : /Dead/i.test(c.type) ? 1.1 : /Seis|Quake/i.test(c.type) ? 1 : 1.2; });
+    if (sw) return mode === 'design' ? sw : 1;
+    return /Wind/i.test(c.type) ? 2.1 : /Live/i.test(c.type) ? 1.3 : /Super/i.test(c.type) ? 1.2 : /Dead/i.test(c.type) ? 1.1 : /Seis|Quake/i.test(c.type) ? 1 : 1.2; });
 }
 export function defaultExtra(model, combos) {
   const mx = Math.max(0, ...combos.filter(c => c.use !== 'off' && c.f).flatMap(c => [...c.f].map(Math.abs))), mode = mx > 1.051 ? 'combo' : model.cases.some(c => c.selfWt > 1.001) ? 'design' : 'char', used = new Set(model.frames.map(f => model.sections[f.sec - 1].mat)), mats = model.materials.filter((m, i) => used.has(i + 1) && m.type === 'Steel'), gr = mats.map(m => matchGrade(m.name));
@@ -128,7 +128,7 @@ export function modelWarnings(model, res, combos, x) {
   if (ov.length) w.push({ t: 'Thanh chồng lên nhau', m: `${set.size} thanh trùng trục và chồng lên nhau trên một đoạn dài (ví dụ ${ov.slice(0, 3).map(([a, b, l]) => `${fr[a].label}–${fr[b].label}: ${(l / 1000).toFixed(2).replace('.', ',')} m`).join('; ')}; tiết diện ${[...new Set([...set].map(k => model.sections[fr[k].sec - 1].name))].join(', ')}). Hai thanh chồng cùng chia nhau tải trọng, nên nội lực mỗi thanh có thể nhỏ hơn thực tế. Cần kiểm tra lại mô hình ETABS.`, frames: [...set] });
   const inUse = combos.filter(c => c.use !== 'off' && c.f), zs = model.joints.map(j => j.z), base = Math.min(...zs), big = new Map(); let top = null;
   model.joints.forEach((n, i) => { const h = n.z - base; if (h < 1000) return; for (const c of inUse) { const u = res.disp(i, slsFactors(c.f, x, c.use === 'sls')); if (!u) continue; const q = Math.hypot(u[0], u[1]); if (q > h / 150) { if (!big.has(i) || q > big.get(i)) big.set(i, q); if (!top || q > top.q) top = { q, n, h, c: c.name }; } } });
-  if (top) w.push({ t: 'Chuyển vị ngang lớn', m: `${big.size} nút có chuyển vị ngang vượt 1/150 chiều cao. Lớn nhất ${Math.round(top.q)} mm tại nút ${top.n.label} tầng ${top.n.storyName} (cao ${(top.h / 1000).toFixed(1).replace('.', ',')} m so với chân, tức 1/${Math.round(top.h / top.q)}), tổ hợp ${top.c}. Đây là trị số của ETABS. Cần xem lại hệ giằng, độ cứng khung và liên kết.`, nodes: [...big.keys()] });
+  if (top) w.push({ t: 'Chuyển vị ngang lớn', m: `${big.size} nút có chuyển vị ngang vượt 1/150 chiều cao. Lớn nhất ${Math.round(top.q)} mm tại nút ${top.n.label} tầng ${top.n.storyName} (cao ${(top.h / 1000).toFixed(1).replace('.', ',')} m so với chân, tức 1/${Math.round(top.h / top.q)}), tổ hợp ${top.c}. ${x.load === 'design' && x.gam.some(v => v !== 1) ? 'Trị số lấy từ ETABS, đã chia hệ số độ tin cậy để về tải tiêu chuẩn.' : 'Đây là trị số của ETABS.'} Cần xem lại hệ giằng, độ cứng khung và liên kết.`, nodes: [...big.keys()] });
   const zero = model.cases.map((c, i) => i).filter(i => inUse.some(c => c.f[i]) && res.has(model.cases[i].name) && fr.every((_, k) => (res.forces(k, model.cases[i].name) || []).every(q => q.s.every(v => Math.abs(v) < 1e-6)))).map(i => model.cases[i].name);
   if (zero.length) w.push({ t: 'Trường hợp tải rỗng', m: `${zero.join(', ')} có trong tổ hợp nhưng gây nội lực bằng 0 ở mọi thanh. Kiểm tra xem có quên nhập tải không.` });
   const bent = fr.filter((f, k) => f.kind === 'brace' && !f.relI && !f.relJ && inUse.some(c => (res.forces(k, c.name) || []).some(q => { for (let i = 0; i < q.x.length; i++) if (Math.hypot(q.s[6 * i + 4], q.s[6 * i + 5]) > 200) return true; return false; })));
