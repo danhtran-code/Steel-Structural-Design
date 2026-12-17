@@ -12,8 +12,8 @@ Không cần cài gói. Có thể đưa `index.html`, `css/`, `js/`, `vendor/`, 
 
 1. Trong ETABS: chạy phân tích, vào *File → Export*, chọn mục xuất bảng dữ liệu ra XML, đánh dấu **tất cả** bảng đầu vào (Model Definition) và kết quả (Analysis Results), chọn **tất cả** trường hợp tải và tổ hợp, lưu thành một tệp `.xml`. App tự lấy phần cần dùng (bắt buộc có Element Forces; cần Joint Displacements để kiểm tra võng).
 2. Thả tệp `.xml` vào trang.
-3. Tab **Thông tin bổ sung**: những gì ETABS không có (mác thép, tải tính toán hay tiêu chuẩn, khoảng cách giằng, γc, giới hạn võng, γn). Ô nền vàng là giá trị đề xuất; sửa hoặc bấm xác nhận. Báo cáo ghi rõ mục nào chưa xác nhận.
-4. Tab **Tham số nhóm**: đặt riêng cho từng loại tiết diện nếu cần. Kiểm tra tab **Tổ hợp tải trọng**, điền **Thông tin thuyết minh**, rồi xuất.
+3. Tab **Thông tin bổ sung**: những gì ETABS không có (mác thép, tải tính toán hay tiêu chuẩn, khoảng cách giằng, γc, giới hạn võng, γn). Ô nền vàng là giá trị đề xuất; sửa hoặc bấm xác nhận. Báo cáo ghi rõ mục nào chưa xác nhận. Mở "Cách nhập và nơi tra" dưới mỗi ô để xem giá trị theo từng trường hợp và điều khoản.
+4. Tab **Tham số nhóm**: đặt riêng cho từng loại tiết diện nếu cần; bấm tên cột có dấu ? để xem hướng dẫn. Kiểm tra tab **Tổ hợp tải trọng**, điền **Thông tin thuyết minh**, rồi xuất.
 
 ## Phạm vi
 
@@ -37,6 +37,7 @@ Không cần cài gói. Có thể đưa `index.html`, `css/`, `js/`, `vendor/`, 
 | `js/tcvn.js`, `js/tcvn-lc.js` | Công thức TCVN 5575:2024; thép góc và chữ C |
 | `js/design.js` | Thông tin bổ sung, chiều dài tính toán, nhóm, vòng lặp kiểm tra, cảnh báo |
 | `js/calc.js` | Diễn giải từng bước, dùng chung cho Excel, PDF và giao diện |
+| `js/help.js` | Danh sách ô nhập và hướng dẫn: giá trị theo trường hợp, điều khoản TCVN 5575:2024, TCVN 2737:2023 |
 | `js/report-*.js` | Xuất thuyết minh |
 | `tools/edb/` | Bộ đọc `.EDB` và bộ giải khung cũ, chỉ để kiểm chứng, app không dùng |
 
