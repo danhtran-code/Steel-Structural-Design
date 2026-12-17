@@ -21,7 +21,8 @@ Không cần cài gói. Có thể đưa `index.html`, `css/`, `js/`, `vendor/`, 
 - Độ bền đàn hồi (cấp 1), ổn định nén đúng tâm, nén uốn, ổn định tổng thể khi uốn, ổn định cục bộ, độ mảnh, độ võng, chuyển vị ngang.
 - Nén + uốn của thép góc và chữ C: cộng tuyến tính, kiểm tra bổ sung thiên về an toàn, không phải công thức của tiêu chuẩn.
 - μ của cột theo Bảng 32, coi khung là khung tự do (có chuyển vị ngang); phân biệt một tầng và nhiều tầng, cột biên và cột giữa. Đoạn công xôn: φb theo Bảng F.2.
-- "Một cánh giữ liên tục": dầm, xà coi cánh trên được giữ; đoạn nào cánh dưới chịu nén thì vẫn kiểm tra như không có liên kết. Cột không biết cánh nào được giữ nên luôn xét trường hợp bất lợi.
+- "Một cánh giữ liên tục": dầm, xà coi cánh trên được giữ; đoạn nào cánh dưới chịu nén thì vẫn kiểm tra như không có liên kết. Cột không biết cánh nào được giữ nên luôn xét trường hợp bất lợi. Chữ I: φ tra theo λ̄y/√cmax, cmax theo (D.4) với tử số 2 + α/9,87 (bản in ghi 1 + Ix/Iy + α/9,87, không khớp nghiệm đàn hồi). Chữ C: khi nén không được tăng φy.
+- Xà mái dốc trên khoảng 22° không được nối qua đỉnh nóc; app cảnh báo, cần nhập μx, Lx.
 - Thanh tiết diện thay đổi: áp dụng công thức của tiết diện không đổi cho từng mặt cắt, là phép tính gần đúng.
 - Chỉ cảnh báo, không thiết kế sườn cứng. Bụng dầm quá mảnh (λ̄w > 6√(fyd/σ), Phụ lục K.2) báo không đạt.
 - Kiểm tra tại các mặt cắt (station) ETABS xuất ra. Độ võng giữa hai nút tích phân từ biểu đồ M3 của ETABS.

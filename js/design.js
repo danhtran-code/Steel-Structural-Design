@@ -133,6 +133,10 @@ export function modelWarnings(model, res, combos, x) {
   if (zero.length) w.push({ t: 'Trường hợp tải rỗng', m: `${zero.join(', ')} có trong tổ hợp nhưng gây nội lực bằng 0 ở mọi thanh. Kiểm tra xem có quên nhập tải không.` });
   const bent = fr.filter((f, k) => f.kind === 'brace' && !f.relI && !f.relJ && inUse.some(c => (res.forces(k, c.name) || []).some(q => { for (let i = 0; i < q.x.length; i++) if (Math.hypot(q.s[6 * i + 4], q.s[6 * i + 5]) > 200) return true; return false; })));
   if (bent.length) w.push({ t: 'Thanh giằng nối cứng', m: `${bent.length} thanh giằng không khai báo khớp hai đầu nên chịu mô men đáng kể. Nếu thực tế liên kết bản mã/bu lông là khớp, nên giải phóng mô men (Releases) trong ETABS rồi chạy lại, vì nội lực các thanh khác cũng thay đổi theo.`, frames: bent.map(f => fr.indexOf(f)) });
+  // xà hai bên đỉnh nóc gập quá 45° không được nối thành một chuỗi (xem topology)
+  const at = new Map(); fr.forEach((f, k) => { if (f.kind === 'beam') for (const [n, s, rl] of [[f.i, 1, f.relI], [f.j, -1, f.relJ]]) { if (!at.has(n)) at.set(n, []); at.get(n).push({ k, d: f.ax[0].map(v => v * s), rl }); } });
+  const steep = new Set(); for (const l of at.values()) for (let a = 0; a < l.length; a++) for (let b = a + 1; b < l.length; b++) { const p = l[a], q = l[b], c = dot(p.d, q.d), h = p.d[0] * q.d[0] + p.d[1] * q.d[1]; if (!(p.rl & 2 || q.rl & 2) && c >= -0.7 && h < -0.05 && Math.abs(p.d[0] * q.d[1] - p.d[1] * q.d[0]) < 0.02 && p.d[2] * q.d[2] > 0) { steep.add(p.k); steep.add(q.k); } }
+  if (steep.size) w.push({ t: 'Mái dốc lớn', m: `${steep.size} thanh xà gặp nhau ở đỉnh nóc với độ dốc trên khoảng 22° nên được xét như hai xà riêng. Khi đó μ của cột có thể nhỏ hơn thực tế. Nhập μx của cột và Lx của xà ở tab Tham số nhóm, với Lx là tổng chiều dài hai nửa xà.`, frames: [...steep] });
   if (!res.dispRows) w.push({ t: 'Thiếu chuyển vị', m: 'Tệp XML không có bảng Joint Displacements nên độ võng và chuyển vị ngang chưa được kiểm tra.' });
   return w;
 }
@@ -247,8 +251,8 @@ export function runDesign(model, topo, groups, combos, etabs, x) {
       if (needC && maxC > 0.01e3 && g.p.lim) { const lim = g.p.lim - g.p.limA * Math.min(1, alpha); best.slender = { id: 'slender', ratio: lm / lim, v: { lam: lm, lamx: fp.lx / s0.ix, lamy: fp.ly / s0.iy, lim, alpha: Math.min(1, alpha), kind: 'nén' }, s: s0, combo: '—', x: 0 }; }
       else if (needC && maxT > 0 && g.p.limT) best.slender = { id: 'slender', ratio: lm / g.p.limT, v: { lam: lm, lamx: fp.lx / s0.ix, lamy: fp.ly / s0.iy, lim: g.p.limT, kind: 'kéo' }, s: s0, combo: '—', x: 0 };
       // 7.3.11, 9.4.9: chỉ nâng giới hạn bản cánh khi độ mảnh giới hạn quyết định tiết diện
-      if (best.flange?.v.kfc && best.slender?.v.kind === 'nén' && kf > 1) { const o = Math.max(...Object.values(best).filter(h => !['slender', 'flange', 'web'].includes(h.id)).map(h => h.ratio)); if (best.slender.ratio >= o) { best.flange.v = { ...best.flange.v, kf }; best.flange.ratio /= kf; } }
       if (g.p.defl && etabs.dispRows) { const d = deflection(model, topo[k], f, k, sls, g, etabs); if (d) best[d.id] = d; }
+      if (best.flange?.v.kfc && best.slender?.v.kind === 'nén' && kf > 1) { const o = Math.max(...Object.values(best).filter(h => !['slender', 'flange', 'web'].includes(h.id)).map(h => h.ratio)); if (best.slender.ratio >= o) { best.flange.v = { ...best.flange.v, kf }; best.flange.ratio /= kf; } }
       r.maxC = maxC; r.maxT = maxT;
       for (const h of Object.values(best)) if (!r.gov || h.ratio > r.gov.ratio) r.gov = h;
       r.ratio = r.gov?.ratio ?? 0; g.res.push(r); res.set(k, r);

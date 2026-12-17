@@ -118,10 +118,11 @@ const interp = (x, X, Y) => { if (x <= X[0]) return Y[0]; for (let i = 1; i < X.
 export const ccr18 = a => interp(a, [1, 1.2, 1.4, 1.6, 1.8, 2], [10.2, 12.7, 15.5, 20, 25.5, 30]);
 export const ccr13 = d => interp(d, [0.8, 1, 2, 4, 6, 10, 30], [30, 31.5, 33.3, 34.6, 34.8, 35.1, 35.5]);
 
-// c theo (D.4): chữ I có một cánh được giữ liên tục; e > 0 khi cánh tự do chịu nén. It/Iy với k = 1,54 của (F.4)
+// cmax theo (D.4): chữ I có một cánh được giữ liên tục; e > 0 khi cánh tự do chịu nén. It/Iy với k = 1,54 của (F.4)
+// Bản in ghi tử số 1 + Ix/Iy + α/9,87. Nghiệm đàn hồi (xoay quanh cánh được giữ, Iω + Iy·h²/4 = Iy·h²/2) cho 2 + α/9,87: dùng trị số này.
 export function cFlange(s, Lef, e) {
   const h = s.h - s.tf, al = 1.54 * s.It / s.Iy * (Lef / h) ** 2, d = 1 + 4 * ((s.ix ** 2 + s.iy ** 2) / (h * h) + e / h);
-  return d <= 0 ? Infinity : (1 + s.Ix / s.Iy + al / 9.87) / d;
+  return d <= 0 ? Infinity : (2 + al / 9.87) / d;
 }
 // (34) cho bản của tiết diện hộp: chiều rộng giảm
 const hdBox = (b, t, l, u, lam, k) => Math.min(b, Math.max(0, t * (u - (l / u - 1) * (u - 2.9 - 0.2 * Math.min(2.3, lam) + 0.7 * l)) / k));
@@ -176,10 +177,12 @@ export function checkPoint(s, q, st, p, member) {
   const cx = pipe ? 'a' : 'b', cy = pipe ? 'a' : box ? 'b' : 'c'; v.curvex = cx; v.curvey = cy;
   const held = !!p.contY && !(I && st.freeC); v.held = held; // cánh chịu nén là cánh được giữ liên tục
   v.phix = phi(v.lbx, cx); v.phiy0 = phi(v.lby, cy); if (I && p.contY) v.cd0 = cFlange(s, p.ly, 0);
-  v.phiy = !p.contY ? v.phiy0 : I ? Math.min(1, v.phiy0 * v.cd0) : 1; v.phimin = Math.min(v.phix, v.phiy);
+  // cmax là tỉ số lực tới hạn đàn hồi → tra φ theo độ mảnh quy đổi λ̄y/√cmax; không nhân thẳng φy·cmax vì sẽ quá lớn khi λ̄y nhỏ
+  v.phiy = !p.contY ? v.phiy0 : I ? phi(v.lby / Math.sqrt(v.cd0), cy) : 1; v.phimin = Math.min(v.phix, v.phiy);
   v.Mxs = Math.abs(st.Mx108); v.Mxc = Math.abs(st.Mx110); v.Mys = Math.abs(st.My);
-  const lyB = held && I ? 0 : v.lby; v.lbyB = lyB;
   let Nk = N > 1 ? N : 0, beamLike = true;
+  if (I && p.contY && Nk) { const e = Math.abs(st.Mx4 ?? st.Mx110) / Nk; v.cd = cFlange(s, p.ly, held ? -e : e); } // 9.2.7, (D.4)
+  const lyB = held && I && Nk ? v.lby / Math.sqrt(v.cd) : v.lby; v.lbyB = lyB; v.phiyB = phi(lyB, cy);
   if (Nk) {
     v.mx = v.Mxs * s.A / (Nk * s.Wx); v.my = v.Mys * s.A / (Nk * s.Wy); v.mxc = v.Mxc * s.A / (Nk * s.Wx);
     const r = pipe ? 1 : s.Af / s.Aw; v.AfAw = r;
@@ -216,11 +219,9 @@ export function checkPoint(s, q, st, p, member) {
       }
       const b = phiB(s, Math.max(p.Lb, 1), fyd, 'braced'); v.phibc = b.phib;
       const c = cFactor(s, v.mxc, v.lby, v.lamy, v.phiy0, b.phib); v.c = c.c; v.cmax = c.cm; v.alphaC = c.alphaC; v.betaC = c.betaC;
-      if (p.contY) { // 9.2.7, (D.4)
-        const e = Math.abs(st.Mx4 ?? st.Mx110) / Nk; v.cd = cFlange(s, p.ly, held ? -e : e); v.c = held ? Math.min(1 / v.phiy0, v.cd) : Math.min(v.c, v.cd);
-      }
+      if (p.contY) v.c = held ? v.phiyB / v.phiy0 : Math.min(v.c, Math.max(0.3, v.cd)); // c < 0,3 thì lấy 0,3 (9.2.5)
       v.r110 = Nk / (v.c * v.phiy0 * Ar110 * R);
-      if (v.my > 0.01 && !by) { const cb = Math.min(1, v.c); v.phiey = phiE(lyB, v.mefy, held ? 1 : v.phiy0); v.phiexy = v.phiey * (0.6 * Math.cbrt(cb) + 0.4 * Math.sqrt(Math.sqrt(cb))); v.r115 = Nk / (v.phiexy * Ar * R); }
+      if (v.my > 0.01 && !by) { const cb = Math.min(1, v.c); v.phiey = phiE(lyB, v.mefy, v.phiyB); v.phiexy = v.phiey * (0.6 * Math.cbrt(cb) + 0.4 * Math.sqrt(Math.sqrt(cb))); v.r115 = Nk / (v.phiexy * Ar * R); }
     };
     if (I && !bx) {
       fe();

@@ -39,7 +39,7 @@ export function checkLC(s, q, st, p) {
   }
   // Bảng 7: thép góc đơn mất ổn định quanh trục chính (imin) loại b, quanh trục song song cánh loại c
   const held = !L && !!p.contY && !st.freeC; v.held = held; v.curvex = 'c'; v.curvey = L ? 'b' : 'c';
-  v.phix = phi(v.lbx, 'c'); v.phiy0 = phi(v.lby, v.curvey); v.phiy = held ? 1 : v.phiy0; v.phimin = Math.min(v.phix, v.phiy);
+  v.phix = phi(v.lbx, 'c'); v.phiy0 = phi(v.lby, v.curvey); v.phiy = v.phiy0; /* giữ một cánh chỉ miễn φb; khi nén cánh kia vẫn tự do, tiêu chuẩn không có công thức cho chữ C */ v.phimin = Math.min(v.phix, v.phiy);
   if (!L) { const b = phiC(s, Math.max(p.Lb, 1), fyd, p.ltb); v.alphaB = b.alpha; v.psi = b.psi; v.phi1 = b.phi1; v.phib = held ? 1 : b.phib; v.lw = s.hw / s.tw * k; }
   const lm = Math.max(v.lbx, v.lby);
   if (Nk) {
