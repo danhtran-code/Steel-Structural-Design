@@ -72,15 +72,18 @@ export function readEtabsXml(src) {
   for (const n of ['Frame Loads Assignments - Distributed', 'Frame Loads Assignments - Point']) for (const r of t(n)) { if (!load.has(r.UniqueName)) load.set(r.UniqueName, []); load.get(r.UniqueName).push({ pat: r['Load Pattern'], point: / Point$/.test(n) }); }
   for (const [n, R] of T) if (/^Frame Assignments - .*Release/i.test(n)) for (const r of R) { const g = (m, e) => Object.entries(r).some(([k, v]) => new RegExp(`^${m} ?[-_]?${e}(?![a-z])|^${e}.*${m}`, 'i').test(k) && yes(v)); rel.set(r.UniqueName, [+g('M2', 'I') | g('M3', 'I') << 1, +g('M2', 'J') | g('M3', 'J') << 1]); }
   for (const [k, v] of Object.entries(FT)) for (const r of t(`${v} Object Connectivity`)) con.set(r['Unique Name'], { i: r.UniquePtI, j: r.UniquePtJ, kind: v.toLowerCase(), label: r[`${v}Bay`], len: r.Length });
+  // vùng cứng đầu thanh (End Length Offsets): ETABS xuất nội lực đầu thanh tại mặt vùng cứng
+  const OFF = 'Frame Assignments - End Length Offsets', off = new Map(t(OFF).map(r => [r.UniqueName, [len(r, 'Offset I', 0), len(r, 'Offset J', 0)]]));
   const frames = [], nul = [];
   for (const r of t('Frame Assignments - Summary')) {
     const u = r.UniqueName, c = con.get(u), sec = secI(r['Analysis Section']); if (!sec || !c) { nul.push(r.Label); continue; }
     let i = jI.get(c.i), j = jI.get(c.j); if (!i || !j) throw new XmlError(`Thanh ${r.Label} (${r.Story}): không tìm thấy nút ${c.i} hoặc ${c.j}.`);
-    if (c.kind === 'column' && joints[i - 1].z > joints[j - 1].z) [i, j] = [j, i];
+    // cột vẽ từ trên xuống: đổi để I ở dưới; giải phóng, vùng cứng và trạm nội lực đổi theo (flip)
+    const flip = c.kind === 'column' && joints[i - 1].z > joints[j - 1].z; if (flip) [i, j] = [j, i];
     const a = joints[i - 1], b = joints[j - 1], d = [b.x - a.x, b.y - a.y, b.z - a.z], L = Math.hypot(...d);
     if (c.len !== undefined && Math.abs(+c.len * kL - L) > Math.max(2, L * 1e-3)) throw new XmlError(`Thanh ${r.Label} (${r.Story}): chiều dài trong bảng (${(+c.len * kL).toFixed(0)} mm) không khớp toạ độ nút (${L.toFixed(0)} mm).`);
-    const rl = rel.get(u) || [0, 0];
-    frames.push({ name: u, label: r.Label, storyName: r.Story, i, j, kind: c.kind, L, sec, np0: 0, npL: 0, relI: rl[0], relJ: rl[1], P: [a.x, a.y, a.z], ax: localAxes(d, ang.get(u) || 0), loads: load.get(u) || [], stations: 0 });
+    let rl = rel.get(u) || [0, 0], of = off.get(u) || [0, 0]; if (flip) { rl = [rl[1], rl[0]]; of = [of[1], of[0]]; }
+    frames.push({ name: u, label: r.Label, storyName: r.Story, i, j, flip, oI: of[0], oJ: of[1], kind: c.kind, L, sec, np0: 0, npL: 0, relI: rl[0], relJ: rl[1], P: [a.x, a.y, a.z], ax: localAxes(d, ang.get(u) || 0), loads: load.get(u) || [], stations: 0 });
   }
   if (nul.length) warnings.push(`${nul.length} thanh không có tiết diện hoặc không đủ dữ liệu nên bị bỏ qua: ${nul.slice(0, 6).join(', ')}${nul.length > 6 ? '…' : ''}.`);
   if (!frames.length) throw new XmlError('Tệp XML không có thanh nào có tiết diện.');
@@ -93,7 +96,7 @@ export function readEtabsXml(src) {
   for (const c of cases) { const p = c.parts[0]?.pat; c.type = p?.type || 'Other'; c.selfWt = Math.max(0, ...c.parts.map(q => q.pat.selfWt * q.sf)); }
   const combos = [], oI = new Map(); for (const r of t('Load Combination Definitions')) { let c = oI.get(up(r.Name)); if (!c) { c = { name: r.Name, type: 'Linear Add', items: [] }; oI.set(up(r.Name), c); combos.push(c); } if (r.Type) c.type = r.Type; if (r['Load Name']) c.items.push({ ref: up(r['Load Name']), sf: num(r, 'SF', 1) }); }
   for (const c of combos) for (const i of c.items) { i.combo = oI.has(i.ref) ? combos.indexOf(oI.get(i.ref)) : -1; i.kase = i.combo < 0 ? cI.get(i.ref) ?? -1 : -1; }
-  const model = { version: pc.Version || '', units: pc.CurrUnits, stories, materials, sections, joints, frames, patterns, cases, combos, warnings, tables: T.size };
+  const model = { version: pc.Version || '', units: pc.CurrUnits, hasOffsets: T.has(OFF), stories, materials, sections, joints, frames, patterns, cases, combos, warnings, tables: T.size };
   return { model, res: readResults(T, model, kL, kF, num) };
 }
 
@@ -110,7 +113,8 @@ function readResults(T, model, kL, kF, num) {
   for (const n of ['Columns', 'Beams', 'Braces']) for (const r of T.get('Element Forces - ' + n) || []) {
     if (/Modal|Eigen|Ritz/i.test(r['Case Type'] || '')) continue; const k = byF.get(r['Unique Name']); if (k === undefined) continue;
     const key = k + '|' + up(r['Output Case']), g = tag(r); let m = F.get(key); if (!m) F.set(key, m = new Map()); let a = m.get(g); if (!a) m.set(g, a = []);
-    a.push([num(r, 'Station') * kL, num(r, 'P') * kF, num(r, 'V2') * kF, num(r, 'V3') * kF, num(r, 'T') * kF * kL, num(r, 'M2') * kF * kL, num(r, 'M3') * kF * kL]); rows++;
+    const st = num(r, 'Station') * kL;
+    a.push([model.frames[k].flip ? model.frames[k].L - st : st, num(r, 'P') * kF, num(r, 'V2') * kF, num(r, 'V3') * kF, num(r, 'T') * kF * kL, num(r, 'M2') * kF * kL, num(r, 'M3') * kF * kL]); rows++;
   }
   const sets = new Map(), cs = new Set();
   for (const [key, m] of F) { const i = key.indexOf('|'); cs.add(key.slice(i + 1)); sets.set(key, [...m].map(([g, a]) => { a.sort((p, q) => p[0] - q[0]); const s = new Float64Array(a.length * 6); a.forEach((p, j) => s.set(p.slice(1), j * 6)); return { tag: g, x: Float64Array.from(a, p => p[0]), s }; })); model.frames[+key.slice(0, i)].stations = Math.max(model.frames[+key.slice(0, i)].stations, sets.get(key)[0].x.length); }

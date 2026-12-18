@@ -92,7 +92,7 @@ export function steps(s) {
   h = 'Khả năng chịu lực của một bu lông';
   add('gA', 'γb khi nhiều bu lông chịu cắt và ép mặt', '', '', 'Bảng 44, điểm 1', { v: s.acc === 'A' ? 1 : 0.9, t: `cấp chính xác ${s.acc}` });
   add('gb1', 'Hệ số γb (điểm 1)', 'γb1', '', 'Bảng 44', { f: 'IF({n}>1,{gA},1)', t: 'một bu lông: 1' });
-  add('gb2', 'Hệ số γb bổ sung khi ép mặt (điểm 2)', 'γb2', '', 'Bảng 44, Chú thích 2', { f: V.fy <= 540 ? `MIN(1,MAX(0.8,0.8+0.4*({a}/{d0}-1.5))${sg < Infinity ? ',MAX(0.8,0.8+0.4*({s}/{d0}-2))' : ''})` : '1', t: '0,8 khi a = 1,5d, s = 2d; 1 khi a ≥ 2d, s ≥ 2,5d; nội suy' });
+  add('gb2', 'Hệ số γb bổ sung khi ép mặt (điểm 2)', 'γb2', '', 'Bảng 44, Chú thích 2', { f: V.fy <= 540 ? `MIN(1,MAX(0.8,0.8+0.4*(${fxy(s) ? 'MIN({a},{c})' : '{a}'}/{d0}-1.5))${sg < Infinity ? ',MAX(0.8,0.8+0.4*({s}/{d0}-2))' : ''})` : '1', t: '0,8 khi a = 1,5d, s = 2d; 1 khi a ≥ 2d, s ≥ 2,5d; nội suy' });
   add('Nvb', 'Khả năng chịu cắt của một bu lông', 'Nvb', 'kN', '(186)', { f: '{fvb}*{Ab}*{nv}*{gb1}*{gc}/1000', t: 'fvb·Ab·nv·γb·γc' });
   add('Ncb', 'Khả năng chịu ép mặt của một bu lông', 'Ncb', 'kN', '(187)', { f: '{fcb}*{db}*{st}*MIN(1,{gb1}*{gb2})*{gc}/1000', t: 'fcb·db·Σt·γb·γc; γb = γb1·γb2 ≤ 1' });
   if (s.type === 'shear') { add('Lj', 'Khoảng cách giữa hai bu lông ngoài cùng (lớn nhất theo mọi phương)', 'L', 'mm', '14.2.10', { f: 'SQRT((({nc}-1)*{px})^2+(({nr}-1)*{py})^2)', t: '√[((nc − 1)px)² + ((nr − 1)py)²]: hình chiếu lớn nhất theo mọi phương lực' }); add('beta', 'Hệ số giảm cho mối nối dài', 'β', '', '14.2.10', { f: 'IF({Lj}>16*{db},MAX(0.75,1-0.005*({Lj}/{db}-16)),1)', t: 'L > 16d: 1 − 0,005(L/d − 16) ≥ 0,75' }); }
@@ -142,7 +142,10 @@ export function check(B, F) {
   const Vo = s.vsel === 'V2' ? Math.abs(F.V3) : s.vsel === 'V3' ? Math.abs(F.V2) : 0;
   if (Vo > 1 && Vo > 0.1 * Vv) out = `Lực cắt ${s.vsel === 'V2' ? 'V3' : 'V2'} = ${f2(Vo)} kN chưa được xét.${ep ? ' Chọn √(V2² + V3²).' : ' Lực này vuông góc mặt phẳng nhóm hoặc chưa được kể: kiểm tra riêng hoặc chọn √(V2² + V3²) nếu cả hai nằm trong mặt phẳng nhóm.'}`;
   // 7.1.1.3: công thức (5) chỉ áp dụng khi trục hàng bu lông cách sống thép góc ≥ 0,5b và cách mép ≥ 1,2d (góp ý COD T03)
-  if (B.V.gc1 > 0 && (s.c > 0.5 * s.lb + 1e-6 || s.c < 1.2 * B.V.d0 - 1e-6)) out = `Thép góc nối một cánh: trục hàng bu lông cách mép cánh c = ${f2(s.c)} mm, cần 1,2d = ${f2(1.2 * B.V.d0)} ≤ c ≤ 0,5b = ${f2(0.5 * s.lb)} mm; ngoài phạm vi công thức (5) của 7.1.1.3.`;
+  if (B.V.lb > 0 && (s.c > 0.5 * s.lb + 1e-6 || s.c < 1.2 * B.V.d0 - 1e-6)) out = `Thép góc nối một cánh: trục hàng bu lông cách mép cánh c = ${f2(s.c)} mm, cần 1,2d = ${f2(1.2 * B.V.d0)} ≤ c ≤ 0,5b = ${f2(0.5 * s.lb)} mm; ngoài phạm vi công thức (5) của 7.1.1.3.`;
+  if (B.V.lb > 0 && s.nc > 4) out = `Thép góc nối một cánh bằng ${s.nc} bu lông một hàng: Bảng 6 chỉ có số liệu đến 4 bu lông, chưa có căn cứ cho công thức (5); kiểm tra riêng hoặc dùng hai hàng.`;
+  // mô men xoắn đầu thanh chưa vào sơ đồ (góp ý COD R04)
+  const To = Math.abs(F.T || 0); if (To > 1 && To > 0.1 * Mv) out = `Mô men xoắn T = ${f2(To)} kN·m chưa được xét trong sơ đồ nhóm bu lông: kiểm tra riêng.`;
   // Bảng 45 không có cột cho tải động với 1 < δ < 3 (góp ý COD BL-03)
   if (fr && s.dyn && s.dl > 1 && s.dl < 3) warn.push(`γh: Bảng 45 không có cột cho tải động với δ = ${s.dl} mm; đã lấy cột δ = 3÷6 mm (thiên về an toàn).`);
   if (ep && !s.sym && Ms * (s.msgn || 1) < -1e-3) out = `Mô men đổi chiều (${f2(Ms)} kN·m): phía không có bu lông chịu kéo, sơ đồ mặt bích một phía không áp dụng được. Chọn bố trí đối xứng hai phía hoặc kiểm tra riêng.`;
@@ -184,7 +187,7 @@ export function detailing(B) {
     if (s.m > 1) { put('Khoảng cách hai bu lông trên một hàng', s.g, '≥', kmn); put('Khoảng cách hai bu lông trên một hàng, tối đa', s.g, '≤', kmx); }
   } else for (const [n, p, t, along] of [[s.nc, s.px, 'dọc trục thanh', !fdy(s) || fxy(s)], [s.nr, s.py, 'vuông góc trục thanh', fdy(s) || fxy(s)]]) if (n > 1) { put(`Khoảng cách giữa tâm lỗ, ${t}${along ? ', dọc phương lực' + tag : ''}`, p, '≥', along ? kmf : kmn); put(`Khoảng cách giữa tâm lỗ, ${t}, tối đa (hàng ngoài)`, p, '≤', kmx); }
   if (fr) { put('Khoảng cách đến mép dọc phương lực (liên kết ma sát)', s.a, '≥', 1.3 * d, 'Bảng 43 mục 2d'); put('Khoảng cách đến mép vuông góc phương lực (liên kết ma sát)', s.c, '≥', 1.3 * d, 'Bảng 43 mục 2d'); }
-  else { put('Khoảng cách đến mép dọc phương lực' + tag, s.a, '≥', (lo ? 1.5 : 2.5) * d); put(`Khoảng cách đến mép vuông góc phương lực (${s.edge === 'roll' ? 'mép cán' : 'mép cắt'})`, s.c, '≥', (s.edge === 'roll' ? 1.2 : 1.5) * d); }
+  else { put('Khoảng cách đến mép dọc phương lực' + tag, s.a, '≥', (lo ? 1.5 : 2.5) * d); put(`Khoảng cách đến mép vuông góc phương lực (${s.edge === 'roll' ? 'mép cán' : 'mép cắt'})`, s.c, '≥', (s.edge === 'roll' ? 1.2 : 1.5) * d); if (fxy(s)) put('Khoảng cách c đến mép, khi lực đổi phương dọc theo c' + tag, s.c, '≥', (lo ? 1.5 : 2.5) * d); }
   put('Khoảng cách đến mép, tối đa', Math.max(s.a, s.c), '≤', Math.min(4 * d, 8 * V.tout));
   if (fr) put('Tổng chiều dày các cấu kiện cùng trượt về một phía Σt ≤ 4db', s.st, '≤', 4 * s.d, '14.3.7');
   return o;
@@ -215,7 +218,7 @@ export function findJoints(model, topo, groups) {
       if (mate !== null) { const m = fr[mate], md = dimsAt(model, m, topo[mate].on.find(q => q[1] === n)?.[0] ?? 0); mn = model.sections[m.sec - 1].name; mt = kind === 'bb' || kind === 'cc' ? null : md.shape === 'I' || md.shape === 'C' ? (Math.abs(dot(f.ax[0], m.ax[1])) > 0.7 && kind === 'bc' && m.kind === 'column' ? md.tf : md.tw) : md.shape === 'BOX' || md.shape === 'PIPE' ? md.tw : null; }
       const key = [kind, sec.name, Math.round(geo.h), kind === 'brace' || kind === 'bb' || kind === 'cc' ? '' : mn, kind === 'brace' ? '' : mt ?? ''].join('|');
       if (!map.has(key)) map.set(key, { key, kind, cat: g.cat, name: sec.name, geo, mate: mn, mt, ends: [], on: true, sol: null });
-      map.get(key).ends.push({ k, end, n, L: f.L, label: `${f.label} (${f.storyName}), đầu ${end}` });
+      map.get(key).ends.push({ k, end, n, L: f.L, o: model.hasOffsets ? (end === 'I' ? f.oI : f.oJ) : null, label: `${f.label} (${f.storyName}), đầu ${end}` });
     }
   });
   const ord = Object.keys(KINDS);
@@ -246,7 +249,7 @@ export function layout(s, j) {
   }
   delete o._rows; return o;
 }
-export function groupK(s, Fs) { const B = steps(s); let K = 0; for (const F of Fs) K = Math.max(K, check(B, F).K); return { K, ok: detailing(B).every(q => q.ok) }; }
+export function groupK(s, Fs) { const B = steps(s); let K = 0, out = false; for (const F of Fs) { const r = check(B, F); K = Math.max(K, r.K); out ||= !!r.out; } return { K, ok: detailing(B).every(q => q.ok), out }; }
 export function propose(j, Fs, grade, gc = 1, gm = null) {
   const b = baseSol(j, grade, gc, gm), tries = [];
   // mặt bích: có M2 đáng kể ở bất kỳ tổ hợp nào thì xét đồng thời M3 và M2
@@ -257,18 +260,20 @@ export function propose(j, Fs, grade, gc = 1, gm = null) {
   else for (const cls of ['8.8', '10.9']) for (const d of [20, 24, 30]) for (const r of [2, 3, 4]) tries.push({ ...b, cls, d, _rows: r });
   // không phương án nào đạt cả cấu tạo: lấy phương án nhỏ nhất đạt cường độ, người dùng sửa cấu tạo
   let last = null, str = null;
-  for (const t of tries) { const s = layout(t, j); if (j.kind === 'bcp' && (s.nr - 1) * s.py + 2 * s.a > j.geo.h - 2 * j.geo.tf) continue; last = s; try { const q = groupK(s, Fs); if (q.K <= 1 && q.ok) return s; if (q.K <= 1 && !str) str = s; } catch { /* phương án không hợp lệ */ } }
+  for (const t of tries) { const s = layout(t, j); if (j.kind === 'bcp' && (s.nr - 1) * s.py + 2 * s.a > j.geo.h - 2 * j.geo.tf) continue; last = s; try { const q = groupK(s, Fs); if (q.K <= 1 && q.ok && !q.out) return s; if (q.K <= 1 && !str) str = s; } catch { /* phương án không hợp lệ */ } }
   return str || last || layout(b, j);
 }
 
 // ---- nội lực tại đầu thanh: mọi tổ hợp "Chịu lực", mọi bước (Max/Min…) của ETABS; nhân γn như kiểm tra cấu kiện
-// trạm nội lực phải nằm tại đầu thanh: dung sai max(10% L; 600 mm), không quá 25% L (góp ý COD T01).
-// ETABS có vùng cứng đầu thanh thì trạm đầu tiên nằm ở mặt vùng cứng, vẫn trong dung sai này
-export const atEnd = (q, end, L) => { if (!(L > 0) || !q.x?.length) return true; const t = Math.min(0.25 * L, Math.max(0.1 * L, 600)); return end === 'I' ? q.x[0] <= t : L - q.x[q.x.length - 1] <= t; };
-export function endForces(getF, k, end, combos, gn = 1, Lf = 0) {
+// trạm nội lực phải nằm tại mặt cắt đầu thanh (góp ý COD T01, R02). XML có bảng End Length Offsets: ETABS xuất nội lực
+// đầu thanh tại mặt vùng cứng, so với vị trí đó, dung sai max(25 mm; 1% L). Không có bảng: dung sai ước lượng
+// max(10% L; 600 mm), không quá 25% L, và vị trí được ghi là chưa xác minh (gap()).
+const gap = (q, end, L) => end === 'I' ? q.x[0] : L - q.x[q.x.length - 1];
+export const atEnd = (q, end, L, o = null) => { if (!(L > 0) || !q.x?.length) return true; const g = gap(q, end, L); return o !== null && o !== undefined ? Math.abs(g - o) <= Math.max(25, 0.01 * L) : g <= Math.min(0.25 * L, Math.max(0.1 * L, 600)); };
+export function endForces(getF, k, end, combos, gn = 1, Lf = 0, oE = null) {
   const o = [];
   for (const c of combos) { if (c.use !== 'uls') continue; const sets = getF(k, c); if (!sets) continue;
-    for (const q of sets) { if (!atEnd(q, end, Lf)) continue; const i = end === 'I' ? 0 : q.x.length - 1, s = q.s, b = 6 * i; o.push({ combo: c.name + (q.tag ? ` (${q.tag})` : ''), F: { P: s[b] * gn, V2: s[b + 1] * gn, V3: s[b + 2] * gn, T: s[b + 3] * gn / 1e3, M2: s[b + 4] * gn / 1e3, M3: s[b + 5] * gn / 1e3 } }); } }
+    for (const q of sets) { if (!atEnd(q, end, Lf, oE)) continue; const i = end === 'I' ? 0 : q.x.length - 1, s = q.s, b = 6 * i; o.push({ combo: c.name + (q.tag ? ` (${q.tag})` : ''), F: { P: s[b] * gn, V2: s[b + 1] * gn, V3: s[b + 2] * gn, T: s[b + 3] * gn / 1e3, M2: s[b + 4] * gn / 1e3, M3: s[b + 5] * gn / 1e3 } }); } }
   return o;
 }
 // kiểm tra một nhóm: mỗi vị trí lấy tổ hợp bất lợi nhất; cảnh báo và "ngoài phạm vi" gom từ mọi tổ hợp;
@@ -280,9 +285,12 @@ export function runJoint(j, getF, combos, gn = 1, M = { steps, check, detailing 
   j.det = M.detailing(B); j.detOk = j.det.every(q => q.ok); j.B = B;
   const uls = combos.filter(c => c.use === 'uls');
   for (const e of j.ends) {
-    for (const c of uls) { const q = getF(e.k, c); if (!q) j.miss.push(`${e.label} – ${c.name}`); else if (!q.some(r => atEnd(r, e.end, e.L))) j.miss.push(`${e.label} – ${c.name} (không có trạm nội lực tại đầu thanh)`); }
-    const L = endForces(getF, e.k, e.end, combos, gn, e.L); if (!L.length) continue;
-    let w = null; const warn = new Set(); let out = null;
+    const warn = new Set();
+    for (const c of uls) { const q = getF(e.k, c); if (!q) { j.miss.push(`${e.label} – ${c.name}`); continue; }
+      for (const r of q) { if (!atEnd(r, e.end, e.L, e.o)) j.miss.push(`${e.label} – ${c.name}${r.tag ? ` (${r.tag})` : ''}: trạm nội lực không nằm tại mặt cắt đầu thanh`);
+        else if ((e.o === null || e.o === undefined) && e.L > 0 && r.x?.length && gap(r, e.end, e.L) > Math.max(25, 0.01 * e.L)) warn.add(`Trạm nội lực cách nút đầu thanh ${Math.round(gap(r, e.end, e.L))} mm; tệp XML không có bảng vùng cứng (End Length Offsets) nên chưa xác minh được đây là mặt vùng cứng.`); } }
+    const L = endForces(getF, e.k, e.end, combos, gn, e.L, e.o); if (!L.length) continue;
+    let w = null; let out = null;
     for (const q of L) { const r = M.check(B, q.F); if (!w || r.K > w.K) w = { ...q, K: r.K }; for (const t of r.warn) warn.add(t); if (r.out && !out) out = `${q.combo}: ${r.out}`; }
     j.res.push({ e, ...w, warn: [...warn], out });
   }
@@ -300,7 +308,7 @@ export function statusOf(j) {
   if (!j.detOk) return ['Không đạt cấu tạo', false, ''];
   return ['Đạt', true, ''];
 }
-export function jointForces(j, getF, combos, gn = 1) { return j.ends.flatMap(e => endForces(getF, e.k, e.end, combos, gn, e.L).map(q => q.F)); }
+export function jointForces(j, getF, combos, gn = 1) { return j.ends.flatMap(e => endForces(getF, e.k, e.end, combos, gn, e.L, e.o).map(q => q.F)); }
 
 // ---- ô nhập của giải pháp: [khoá, nhãn, kiểu, danh sách chọn, hiện khi, hướng dẫn]. Ô ít lựa chọn là danh sách chọn
 const ALL = () => true, EP = s => isEP(s.type), GR = s => !isEP(s.type), FRI = s => isFr(s.type);
@@ -347,7 +355,7 @@ export function boltBasis() {
     'Tiêu chuẩn: TCVN 5575:2024 – Thiết kế kết cấu thép: 6.4 và Bảng 5 (cường độ tính toán của liên kết một bu lông); 14.2 (liên kết bu lông); 14.3 (liên kết bu lông cường độ cao chịu ma sát); 15.9.6 (liên kết mặt bích); Bảng 1, 3, 43, 44, 45; Phụ lục C (Bảng C.4, C.6).',
     'Nội lực P, V2, V3, M2, M3 lấy nguyên tại đầu thanh trong bảng kết quả ETABS, với mọi tổ hợp "Chịu lực" và nhân hệ số tầm quan trọng γn; ứng dụng không giải lại mô hình. Mỗi vị trí trình bày tổ hợp bất lợi nhất. Trạm nội lực phải nằm tại đầu thanh (dung sai max(10% L; 600 mm), không quá 25% L; ETABS có vùng cứng đầu thanh thì trạm đầu nằm ở mặt vùng cứng); không có trạm như vậy thì cặp vị trí – tổ hợp được ghi là thiếu nội lực. Mô men hoặc lực cắt đáng kể (> max(1; 10%)) ở phương không chọn, hoặc thép góc không thoả điều kiện của công thức (5): nhóm ghi "ngoài phạm vi sơ đồ", không kết luận đạt.',
     'Giải pháp liên kết (bu lông, bố trí, bản thép) do người thiết kế chọn; ứng dụng đề xuất phương án nhỏ nhất đạt yêu cầu để làm điểm bắt đầu. Các vị trí cùng loại nút, cùng tiết diện được gộp thành một nhóm dùng chung một giải pháp.',
-    'Nhóm bu lông chịu cắt (chịu cắt, ma sát): lực dọc và lực cắt chia đều cho các bu lông (14.2.10, 14.3.4); mô men trong mặt phẳng nhóm, kể cả V·e, phân phối tỉ lệ với khoảng cách đến trọng tâm nhóm (14.2.11); bu lông xa nhất kiểm tra theo hợp lực (14.2.12). Nhóm là lưới đều nc × nr; các thành phần cộng theo trị tuyệt đối, thiên về an toàn. Nhóm một bu lông có mô men trong mặt phẳng nhóm bị báo ngoài phạm vi sơ đồ. Mối nối dài (14.2.10): L lấy lớn hơn giữa hai phương của lưới, so với 16db (đường kính thân bu lông), thiên về an toàn; chưa áp dụng ngoại lệ lực phân bố trên toàn chiều dài liên kết. Mô men ngoài mặt phẳng nhóm chỉ được cảnh báo.',
+    'Nhóm bu lông chịu cắt (chịu cắt, ma sát): lực dọc và lực cắt chia đều cho các bu lông (14.2.10, 14.3.4); mô men trong mặt phẳng nhóm, kể cả V·e, phân phối tỉ lệ với khoảng cách đến trọng tâm nhóm (14.2.11); bu lông xa nhất kiểm tra theo hợp lực (14.2.12). Nhóm là lưới đều nc × nr; các thành phần cộng theo trị tuyệt đối, thiên về an toàn. Nhóm một bu lông có mô men trong mặt phẳng nhóm bị báo ngoài phạm vi sơ đồ. Mối nối dài (14.2.10): L lấy theo đường chéo lưới √[((nc − 1)px)² + ((nr − 1)py)²], là hình chiếu lớn nhất theo mọi phương lực, so với 16db (đường kính thân bu lông), thiên về an toàn; chưa áp dụng ngoại lệ lực phân bố trên toàn chiều dài liên kết. Mô men ngoài mặt phẳng nhóm chỉ được cảnh báo.',
     'Mặt bích: lực kéo trong bu lông do mô men phân phối tuyến tính theo khoảng cách đến trục quay đặt tại trọng tâm cánh chịu nén, Nt = M·ymax/(m·Σyi²) + max(N; 0)/n. Khi chọn "M3 và M2 đồng thời", cộng thêm M2·xmax/Σxi² (phân phối đàn hồi theo khoảng cách ngang). Đây là phương pháp gần đúng theo 15.9.7, chưa kể lực bẩy do bản mặt bích biến dạng (cong dạng nắm). Bố trí một phía: tổ hợp có mô men ngược dấu với phía có bu lông bị báo ngoài phạm vi; có mô men đáng kể ngoài phương đã chọn cũng bị báo ngoài phạm vi. Lực nén không được kể để giảm lực kéo.',
     'Cường độ bu lông: fvb, ftb lấy trị nhỏ hơn giữa Bảng C.4 và hệ số của Bảng 5 (cấp 5.8: Bảng C.4 ghi fvb = 210 MPa, công thức cho 205 MPa). fcb tính theo Bảng 5 với γm của thép bản (Bảng C.5 cho trị số ứng với γm ≈ 1,025). γc lấy theo cấu kiện mục 1, 2 Bảng 1 (Chú thích 4); γm theo Bảng 3.',
     'Tiết diện thực của bản: (4) với |N| (kéo hoặc nén), thay fyd bằng fud/γu khi fy > 440 MPa (7.1.1.1); liên kết ma sát dùng A hoặc 1,18An theo 14.3.11. Thép góc đơn chịu kéo nối một cánh bằng một hàng bu lông, fy ≤ 380 MPa: kiểm tra thêm (5) với α1, α2, β theo Bảng 6 (7.1.1.3); hệ số β một bu lông lấy theo bậc của a, không nội suy.',

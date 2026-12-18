@@ -71,11 +71,11 @@ export function steps(s) {
   add('gc9', 'Hệ số điều kiện làm việc của bản đế', 'γc9', '', 'Bảng 1 mục 9', s.load === 's' ? { f: 'IF({fyp}<=390,IF({tp}<=40,1.2,IF({tp}<=60,1.15,IF({tp}<=80,1.1,1))),1)', t: 'fy ≤ 390 MPa, tải tĩnh: 1,20 (t ≤ 40), 1,15 (t ≤ 60), 1,10 (t ≤ 80)' } : { v: 1, t: 'tải không tĩnh: không áp dụng mục 9' });
   add('gcp', 'Hệ số điều kiện làm việc dùng cho bản đế', 'γc', '', 'Bảng 1, Chú thích 3', { f: '{gc}*{gc9}', t: 'γc(cột)·γc9' });
   // ô bản giữa hai cánh và bụng (chữ I: kê ba cạnh; hộp: kê bốn cạnh), Bảng E.2
-  if (s.csh === 'I' && s.ctf > 0 && s.ctw > 0) {
+  if (s.csh === 'I' && s.ctf > 0 && s.ctw > 0 && s.ch > 2 * s.ctf && s.cb > s.ctw) {
     add('d1', 'Cạnh tự do của ô bản kê ba cạnh (giữa hai cánh)', 'd1', 'mm', 'Bảng E.2', { f: `${s.ch}-2*${s.ctf}`, t: 'h − 2tf' });
     add('a1', 'Cạnh vuông góc với cạnh tự do', 'a1', 'mm', 'Bảng E.2', { f: `(${s.cb}-${s.ctw})/2`, t: '(bf − tw)/2' });
     add('al3', 'Hệ số α3', 'α3', '', 'Bảng E.2', { f: interp('{a1}/{d1}', [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.4, 2], [0.06, 0.074, 0.088, 0.097, 0.107, 0.112, 0.12, 0.126, 0.132], 0.133), t: 'theo a1/d1, nội suy tuyến tính; a1/d1 < 0,5: tính như công xôn dài a1 (giả thiết)' });
-  } else if (s.csh === 'BOX' && s.ctf > 0 && s.ctw > 0) {
+  } else if (s.csh === 'BOX' && s.ctf > 0 && s.ctw > 0 && s.ch > 2 * s.ctf && s.cb > 2 * s.ctw) {
     add('pa', 'Cạnh ngắn của ô bản kê bốn cạnh (lòng hộp)', 'a', 'mm', 'Bảng E.2', { v: Math.min(s.ch - 2 * s.ctf, s.cb - 2 * s.ctw) });
     add('pb', 'Cạnh dài của ô bản kê bốn cạnh', 'b', 'mm', 'Bảng E.2', { v: Math.max(s.ch - 2 * s.ctf, s.cb - 2 * s.ctw) });
     add('al1', 'Hệ số α1', 'α1', '', 'Bảng E.2', { f: `IF({pb}/{pa}>2,0.125,${interp('{pb}/{pa}', [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2], [0.048, 0.055, 0.063, 0.069, 0.075, 0.081, 0.086, 0.091, 0.094, 0.098, 0.1])})`, t: 'theo b/a, nội suy; b/a > 2: 0,125' });
@@ -92,11 +92,14 @@ export function check(B, F) {
   // nội lực ngoài sơ đồ: không kết luận
   if (s.msel === 'none' && Mo > 1) out = `Chân cột khai báo khớp nhưng ETABS có mô men ${f2(Mo)} kN·m: kiểm tra lại gối tựa hoặc chọn phương mô men.`;
   else if (Mo > 1 && Mo > 0.1 * Mv) out = `Mô men ${s.msel === 'M3' ? 'M2' : 'M3'} = ${f2(Mo)} kN·m ngoài phương đang xét: chân đế chịu uốn hai phương chưa được hỗ trợ, kiểm tra riêng.`;
+  const To = Math.abs(F.T || 0);
+  if (!out && To > 1) out = `Mô men xoắn T = ${f2(To)} kN·m: chưa có sơ đồ truyền xoắn qua chân đế (Phụ lục L không quy định), kiểm tra riêng.`;
   if (!out && Vo > 1 && Vo > 0.1 * Vv) out = `Lực trượt ${s.vsel === 'V2' ? 'V3' : 'V2'} = ${f2(Vo)} kN chưa được xét: chọn √(V2² + V3²).`;
   let h = 'Nội lực tại chân cột';
   add('N', 'Lực dọc (kéo dương)', 'N', 'kN', 'ETABS', { v: F.P, t: 'P' }, h); add('Nc', 'Lực nén (nén dương)', 'Nc', 'kN', '', { f: '-{N}', t: '−N' }, h);
   add('M', 'Mô men', 'M', 'kN·m', 'ETABS', { v: Mv, t: s.msel === 'none' ? 'không xét (chân khớp)' : `|${s.msel}|` }, h);
   add('V', 'Lực trượt', 'V', 'kN', 'ETABS', { v: Vv, t: { V2: '|V2|', V3: '|V3|', V23: '√(V2² + V3²)' }[s.vsel] }, h);
+  add('Tq', 'Mô men xoắn (không vào sơ đồ; > 1 kN·m: ngoài phạm vi)', 'T', 'kN·m', 'ETABS', { v: Math.abs(F.T || 0), t: '|T|' }, h);
   h = 'Lực kéo trong bu lông neo và vùng bê tông chịu nén';
   add('Q', 'Mô men của ngoại lực lấy với trục bu lông chịu kéo', 'MA', 'kN·m', 'L.4.7', { f: '{M}+{Nc}*{y1}/1000', t: 'M + Nc·y1; MA > 0: có vùng nén ở mép đối diện' }, h);
   add('disc', 'Biệt thức', 'Δ', 'mm²', '', { f: '{h0}^2-2*{Q}*1000000/({Rbl}*{B})', t: 'h0² − 2MA/(Rb,loc·bs)' }, h);
@@ -107,14 +110,17 @@ export function check(B, F) {
   add('sig', 'Ứng suất nén dưới bản đế (phản lực q)', 'q', 'MPa', 'L.4.7, 8.6.1', { f: 'IF({Q}>0,IF({T}<=0,{Nc}*1000/({B}*{xq}),{Rbl}),0)', t: 'không có lực kéo: Nc/(bs·xq); có lực kéo: Rb,loc; không có vùng nén: 0' }, h);
   h = 'Lực trượt và lực siết';
   add('F0', 'Lực siết trước bu lông', 'F', 'kN', 'L.4.1', { f: `${s.load === 'd' ? 1.1 : 0.75}*{P}`, t: s.load === 'd' ? '1,1P (tải động)' : '0,75P (tải tĩnh)' }, h);
-  add('F1', 'Lực siết để chịu lực trượt', 'F1', 'kN', '(L.6)', { f: 'MAX(0,{kst}*({V}-MAX({Nc},0)*0.25)/({n}*0.25))', t: 'k(V − Nμ)/(nμ), μ = 0,25, n tổng số bu lông' }, h);
-  add('Fs', 'Lực siết yêu cầu ghi trên bản vẽ', 'F0', 'kN', '(L.7)', { f: '{F0}+{F1}/{kst}', t: 'F + F1/k' }, h);
+  if (s.vtrans !== 'key') {
+    add('F1', 'Lực siết để chịu lực trượt bằng ma sát', 'F1', 'kN', '(L.6)', { f: 'MAX(0,{kst}*({V}-MAX({Nc},0)*0.25)/({n}*0.25))', t: 'k(V − Nμ)/(nμ), μ = 0,25, n tổng số bu lông; chỉ có nghĩa khi K3 ≤ 1' }, h);
+    add('Fs', 'Lực siết yêu cầu ghi trên bản vẽ', 'F0', 'kN', 'L.4.8, (L.7)', { f: 'MAX({F1},{F0}+{F1}/{kst})', t: 'max[F1; F + F1/k]' }, h);
+  }
   h = 'Kiểm tra'; const K = [];
   const k = (key, d, f, t, r) => K.push(add(key, d, 'K', '', r, { f, t }, h));
   k('K1', 'Bền bu lông neo chịu kéo', '{k0}*{P}*1000/({Abn}*{fba})', 'k0·P/(Asa·fba) ≤ 1', '(L.1)');
   k('K2', 'Bê tông dưới bản đế', 'IF({Q}>0,IF({T}<=0,{sig}/{Rbl},{x}/({xiR}*{h0})),0)', 'không có lực kéo: q/Rb,loc; có lực kéo: x/(ξR·h0)', 'L.4.7, TCVN 5574:2018');
   if (s.vtrans === 'key') { if (Vv > 1e-3 && !out) out = `Lực trượt V = ${f2(Vv)} kN giao cho chốt chống cắt: chưa kiểm tra chốt, chưa kết luận về chịu cắt.`; }
-  else k('K3', 'Lực trượt chịu bằng ma sát', 'IF({Q}>0,{V}*1000/(0.25*({nt}*{Abn}*{fba}/4+{Nc}*1000)),IF({V}>0,99,0))', 'V/[μ(n·Asa·fba/4 + N)] ≤ 1, μ = 0,25; bản đế tách khỏi móng: không có ma sát', '(L.9)');
+  else { add('Rfr', 'Sức kháng trượt do ma sát', 'μ(n·Asa·fba/4 + N)', 'kN', '(L.9)', { f: 'IF({Q}>0,0.25*({nt}*{Abn}*{fba}/4000+{Nc}),0)', t: 'μ = 0,25; bản đế tách khỏi móng (MA ≤ 0): 0' }, h);
+    k('K3', 'Lực trượt chịu bằng ma sát', 'IF({Rfr}>0,{V}/{Rfr},IF({V}>0,99,0))', 'V/[μ(n·Asa·fba/4 + N)] ≤ 1; sức kháng ≤ 0: không có ma sát, K = 99 khi V > 0', '(L.9)'); }
   if (s.load === 'd') { add('chi', 'Hệ số tải trọng', 'χ', '', 'Bảng L.1', { v: ANC[s.anc][6] }, h); add('zeta', 'Hệ số theo đường kính', 'ζ', '', 'Bảng L.2', { v: ZETA(s.d) }, h); add('alf', 'Hệ số theo số chu kỳ', 'α', '', 'Bảng L.3', { v: CYC[s.cyc ?? 4][1], t: CYC[s.cyc ?? 4][0] + ' chu kỳ' }, h);
     k('K5', 'Mỏi của bu lông neo', '1.8*{chi}*{zeta}*{P}*1000/({alf}*{Abn}*{fba})', '1,8χζ·P/(α·Asa·fba) ≤ 1', '(L.2)'); }
   h = 'Bản đế chịu uốn (8.6)';
@@ -156,7 +162,7 @@ export function findBases(model, topo, groups) {
     const j = end === 'I' ? ji : jj, rel = end === 'I' ? f.relI : f.relJ, kind = (j.fix[3] || j.fix[4]) && rel !== 3 ? 'fix' : 'pin';
     const d = dimsAt(model, f, end === 'I' ? 0 : f.L), sec = model.sections[f.sec - 1], key = [kind, sec.name, Math.round(d.h)].join('|');
     if (!map.has(key)) map.set(key, { key, kind, cat: g.cat, name: sec.name, geo: { shape: d.shape, h: d.h, bf: d.bf, tf: d.tf, tw: d.tw }, ends: [], on: true, sol: null });
-    map.get(key).ends.push({ k, end, n: (end === 'I' ? f.i : f.j) - 1, L: f.L, label: `${f.label} (${f.storyName}), nút ${j.label || j.name}${rel ? ', có giải phóng mô men đầu thanh' : ''}` });
+    map.get(key).ends.push({ k, end, n: (end === 'I' ? f.i : f.j) - 1, L: f.L, o: model.hasOffsets ? (end === 'I' ? f.oI : f.oJ) : null, label: `${f.label} (${f.storyName}), nút ${j.label || j.name}${rel ? ', có giải phóng mô men đầu thanh' : ''}` });
   });
   return [...map.values()].sort((a, b) => (a.kind === 'fix' ? 0 : 1) - (b.kind === 'fix' ? 0 : 1) || a.name.localeCompare(b.name));
 }
@@ -227,7 +233,7 @@ export function baseBasis() {
     'Lực kéo trong bu lông: chọn sơ đồ theo MA = M + Nc·y1 (mô men của ngoại lực lấy với trục bu lông chịu kéo). MA > 0: có vùng bê tông chịu nén ở mép đối diện, x từ cân bằng Rb,loc·bs·x·(h0 − x/2) = MA, P = (Rb·bs·x − N)/n theo (L.5), áp dụng cả khi lực dọc bằng 0 hoặc kéo; MA ≤ 0: bản đế tách khỏi móng, P theo (L.3) với trục quay qua trọng tâm chân đế. Hai sơ đồ liên tục tại MA = 0.',
     'Bê tông: khi bu lông không chịu kéo, ứng suất q = Nc/[bs(L − 2e0)] ≤ Rb,loc; khi bu lông chịu kéo, bê tông vùng nén đạt Rb,loc và kiểm tra x ≤ ξR·h0 với ξR = 0,8/(1 + fba/(Es·0,0035)) như cấu kiện chịu nén lệch tâm (TCVN 5574:2018). Tại ranh giới hai sơ đồ, q đạt Rb,loc nên tỉ số chuyển từ q/Rb,loc = 1 sang x/(ξR·h0).',
     'Bền bu lông: (L.1) Asa ≥ k0·P/fba. Tải động: mỏi theo (L.2) với χ (Bảng L.1), ζ (Bảng L.2), α (Bảng L.3). Lực trượt: (L.9) V ≤ μ(n·Asa·fba/4 + N), μ = 0,25, n là số bu lông phía chịu nén, N là lực dọc của cùng tổ hợp; chỉ áp dụng khi còn vùng nén (MA > 0). Lực siết yêu cầu F0 = F + F1/k (L.7), F theo L.4.1, F1 theo (L.6).',
-    'Bản đế theo 8.6.2: tp ≥ √(6Mmax/(fyd·γc)); Mmax lớn nhất của phần công xôn theo hai phương (101), ô bản giữa cột (chữ I kê ba cạnh (103), hộp kê bốn cạnh (102), α theo Bảng E.2, nội suy tuyến tính; a1/d1 < 0,5 tính như công xôn dài a1), với phản lực q như trên. Bổ sung: uốn do lực kéo bu lông, n·P·m/min(bs; 2n·m). γc = γc(cột)·γc(mục 9) theo Chú thích 3 Bảng 1.',
+    'Bản đế theo 8.6.2: tp ≥ √(6Mmax/(fyd·γc)); các phần bản được mô hình hoá: hai dải công xôn ngoài mặt cột theo phương L (toàn bề rộng bs, kể cả góc) và theo phương bs (cạnh cột), một ô giữa cột. Không có dầm đế, sườn: không có ô kê bốn cạnh hay hai cạnh hợp góc nào khác. Ô bản chịu tải một phần vẫn lấy q trên toàn ô (thiên về an toàn); ô hộp lấy Ma (α1 ≥ α2 trong Bảng E.2); Mmax lớn nhất của phần công xôn theo hai phương (101), ô bản giữa cột (chữ I kê ba cạnh (103), hộp kê bốn cạnh (102), α theo Bảng E.2, nội suy tuyến tính; a1/d1 < 0,5 tính như công xôn dài a1), với phản lực q như trên. Bổ sung: uốn do lực kéo bu lông, n·P·m/min(bs; 2n·m). γc = γc(cột)·γc(mục 9) theo Chú thích 3 Bảng 1.',
     'Cấu tạo: chiều sâu ngàm, khoảng cách giữa các bu lông và đến mép móng theo Bảng L.1, (L.10), L.5.1, L.5.3; hạn chế bu lông lắp sau theo L.2; hình học bản đế.',
     'Kết luận "Đạt" chỉ khi mọi K ≤ 1, đạt cấu tạo, đủ nội lực và không có nội lực ngoài sơ đồ. Chưa gồm: uốn hai phương đồng thời, chân cột rỗng có chân đế riêng (L.4, L.8), bu lông tháo được có bản neo, chốt chống cắt, đường hàn và sườn chân cột, kiểm tra móng và giật đứt bê tông. Các trường hợp này được ghi "chưa kết luận" hoặc phải kiểm tra riêng.',
   ];

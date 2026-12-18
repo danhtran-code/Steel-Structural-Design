@@ -132,6 +132,14 @@ test('chân cột: (L.5), (L.3), (L.1), (L.9), (L.10), 8.6 khớp tính tay', as
   assert.ok(A.check(A.steps({ ...s, vsel: 'V2' }), { P: -100, V2: 10, V3: 8, M2: 0, M3: 50 }).out); assert.ok(A.check(A.steps({ ...s, vtrans: 'key' }), { P: -100, V2: 10, V3: 0, M2: 0, M3: 50 }).out);
   // tải động: mỏi (L.2), χ = 0,4, ζ(30) = 1,3, α = 1
   c = A.check(A.steps({ ...s, load: 'd' }), { P: -200, V2: 0, V3: 0, M2: 0, M3: 150 }); near(g('K5'), 1.8 * 0.4 * 1.3 * g('P') * 1e3 / (561 * fba));
+  // R01, G2.1: sức kháng ma sát ≤ 0 khi cột kéo nhưng còn vùng nén: K3 = 99 khi V > 0, 0 khi V = 0
+  for (const F of [{ P: 100, M3: 25, V2: 500 }, { P: 200, M3: 200, V2: 50 }, { P: 50.49, M3: 200, V2: 50 }]) { c = A.check(B, { V3: 0, M2: 0, ...F }); assert.ok(g('Q') > 0); assert.equal(g('K3'), 99, JSON.stringify(F)); }
+  c = A.check(B, { P: 200, V2: 0, V3: 0, M2: 0, M3: 200 }); assert.equal(g('K3'), 0);
+  // G3.1: lực siết khi không có lực kéo vẫn ≥ F1; chốt chống cắt: không có F1
+  c = A.check(B, { P: -100, V2: 60, V3: 0, M2: 0, M3: 0 }); assert.equal(g('P'), 0); near(g('Fs'), g('F1')); assert.ok(g('F1') > 0);
+  assert.ok(!A.check(A.steps({ ...s, vtrans: 'key' }), { P: -100, V2: 0, V3: 0, M2: 0, M3: 50 }).L.some(q => q.k === 'F1'));
+  // R04: mô men xoắn chưa vào sơ đồ
+  assert.ok(A.check(B, { P: 0, V2: 0, V3: 0, M2: 0, M3: 0, T: 200 }).out);
   // thép bu lông neo ngoài Bảng C.3: báo lỗi
   assert.throws(() => A.steps({ ...s, steel: 'c88' }));
   for (const [k] of A.BFIELDS) assert.ok(k in A.baseSol({ kind: 'fix', geo: { h: 300, bf: 200 } }, 'SS400'), k);
@@ -187,5 +195,29 @@ test('liên kết bu lông: các ca biên theo góp ý GEM, COD', async () => {
   const t3 = { type: 'shear', cls: '5.6', d: 16, dl: 2, nc: 2, nr: 1, px: 60, a: 40, st: 6, tout: 6, bp: 144, tp: 6, n2: 1, lb: 75, edge: 'roll' };
   assert.ok(run({ ...t3, c: 45 }, { P: 50 }).r.out); assert.ok(run({ ...t3, c: 20 }, { P: 50 }).r.out); assert.ok(!run({ ...t3, c: 30 }, { P: 50 }).r.out);
   // BL-08: hình chiếu lớn nhất theo mọi phương; BL-07: phương lực thay đổi lấy s nhỏ nhất
+  // R02: một bước của tổ hợp không có trạm tại đầu thanh → thiếu nội lực; có bảng vùng cứng: so đúng mặt vùng cứng
+  const j2 = { sol: base, ends: [{ k: 0, end: 'I', L: 4000, o: 0, label: 'A' }] }; B.runJoint(j2, () => [{ tag: 'Max', x: [0, 2000], s: [20, 0, 0, 0, 0, 0, 20, 0, 0, 0, 0, 0] }, { tag: 'Min', x: [1500, 2500], s: [-500, 0, 0, 0, 0, 0, -500, 0, 0, 0, 0, 0] }], [{ name: 'A', use: 'uls' }]);
+  assert.equal(j2.missing, 1); assert.notEqual(B.statusOf(j2)[0], 'Đạt');
+  assert.ok(!B.atEnd({ x: [599] }, 'I', 4000, 0)); assert.ok(B.atEnd({ x: [400] }, 'I', 4000, 400)); assert.ok(B.atEnd({ x: [0, 3600] }, 'J', 4000, 400));
+  const j3 = { sol: base, ends: [{ k: 0, end: 'I', L: 4000, o: null, label: 'A' }] }; B.runJoint(j3, () => [{ x: [400, 2000], s: [20, 0, 0, 0, 0, 0, 20, 0, 0, 0, 0, 0] }], [{ name: 'A', use: 'uls' }]); assert.ok(j3.res[0].warn.some(t => /chưa xác minh/.test(t)));
+  // R03: lực đổi phương: mép c xét như mép dọc lực
+  const r3 = run({ nc: 2, nr: 2, px: 60, py: 60, d: 16, a: 40, c: 22, edge: 'roll', fdir: 'xy' }, { P: 10 }); assert.ok(r3.det.some(t => /đổi phương/.test(t))); assert.ok(r3.b.V.gb2 < 1);
+  // T03: hàng > 4 bu lông ngoài Bảng 6; R04: xoắn đầu thanh
+  assert.ok(run({ ...t3, c: 30, nc: 5 }, { P: 50 }).r.out); assert.ok(run({ ...ep, sym: true }, { M3: 10, T: 5 }).r.out);
   near(run({ nc: 3, px: 60, nr: 6, py: 80, d: 20, a: 45, c: 35 }, { V2: 200 }).b.V.Lj, Math.hypot(120, 400)); assert.equal(run({ nc: 3, px: 70, nr: 2, py: 60, fdir: 'xy' }, { P: 10 }).b.V.s, 60);
+});
+
+// ---- R05 (COD): cột vẽ từ trên xuống trong ETABS cho cùng kết quả chân cột và liên kết
+test('cột có đầu I ở trên: đổi I/J đồng bộ trạm nội lực, vùng cứng, giải phóng', { skip: !xml.length }, async () => {
+  const B = await import('../js/bolt.js'), A = await import('../js/base.js');
+  const run = txt => { const b = Buffer.from(txt), { model: m, res } = readEtabsXml(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), t = topology(m, buildMesh(m)), c = D.defaultCombos(m, res), x = D.defaultExtra(m, c), g = D.makeGroups(m, t, x), F = D.forceGetter(res, x);
+    const J = [...A.findBases(m, t, g), ...B.findJoints(m, t, g)]; for (const j of J) { const base = j.key.startsWith('fix|') || j.key.startsWith('pin|'); j.sol = base ? A.proposeBase(j, B.jointForces(j, F, c, x.gn), 'SS400') : B.propose(j, B.jointForces(j, F, c, x.gn), 'SS400'); base ? A.runBase(j, F, c, x.gn) : B.runJoint(j, F, c, x.gn); }
+    return { m, J }; };
+  const src = readFileSync(new URL(encodeURIComponent(xml[0]), dir), 'utf8'), o = run(src), e = o.J[0].ends[0], u = o.m.frames[e.k].name;
+  const blk = (tag, f) => s => s.replace(new RegExp(`<${tag}>[\\s\\S]*?</${tag}>`, 'g'), b => new RegExp(`<Unique_x0020_Name>${u}</Unique_x0020_Name>|<UniqueName>${u}</UniqueName>`).test(b) ? f(b) : b);
+  let Lm = 0, s2 = blk('Column_x0020_Object_x0020_Connectivity', b => { Lm = +b.match(/<Length>([^<]*)</)[1]; const i = b.match(/<UniquePtI>([^<]*)</)[1], j = b.match(/<UniquePtJ>([^<]*)</)[1]; return b.replace(`<UniquePtI>${i}<`, `<UniquePtI>${j}<`).replace(`<UniquePtJ>${j}<`, `<UniquePtJ>${i}<`); })(src);
+  s2 = blk('Element_x0020_Forces_x0020_-_x0020_Columns', b => b.replace(/<Station>([^<]*)</, (_, v) => `<Station>${Lm - +v}<`))(s2);
+  s2 = blk('Frame_x0020_Assignments_x0020_-_x0020_End_x0020_Length_x0020_Offsets', b => { const i = b.match(/<Offset_x0020_I>([^<]*)</)?.[1], j = b.match(/<Offset_x0020_J>([^<]*)</)?.[1]; return i === undefined ? b : b.replace(`<Offset_x0020_I>${i}<`, `<Offset_x0020_I>${j}<`).replace(`<Offset_x0020_J>${j}<`, `<Offset_x0020_J>${i}<`); })(s2);
+  assert.ok(Lm > 0 && s2 !== src); const f = run(s2); assert.ok(f.m.frames[e.k].flip && !o.m.frames[e.k].flip);
+  assert.equal(f.J.length, o.J.length); f.J.forEach((j, i) => { assert.equal(j.key, o.J[i].key); assert.equal(j.missing, o.J[i].missing); near(j.K, o.J[i].K, 1e-9); });
 });
