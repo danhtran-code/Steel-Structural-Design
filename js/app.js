@@ -1,6 +1,6 @@
 import { readEtabsXml } from './etabs-xml.js'; import { buildMesh } from './mesh.js'; import * as D from './design.js'; import { GRADES, CHECKS } from './tcvn.js';
 import { checkRows, materialRows, geomRows, where, ORDER, num, LTB } from './calc.js'; import { project3d, colorOf, COLORS, groupNote } from './report-common.js';
-import { P, XF, INFO, HELP_X, HELP_P, HELP_C, OPT, groupOpt, gammaHint, helpBody } from './help.js'; import { mountBolt } from './bolt-ui.js';
+import { P, XF, INFO, HELP_X, HELP_P, HELP_C, OPT, groupOpt, gammaHint, helpBody } from './help.js'; import { mountBolt, mountBase } from './bolt-ui.js';
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const S = { info: { project: '', item: '', place: '', engineer: '', checker: '', auto: '', date: new Date().toLocaleDateString('vi-VN'), file: '' } }; let sel = null, selR = null, selC = null, hi = new Set();
 const msg = (t, e) => { const m = $('#msg'); m.hidden = !t; m.textContent = t || ''; m.className = e ? 'err' : ''; }, tick = () => new Promise(r => setTimeout(r, 30));
@@ -11,8 +11,8 @@ async function open(file) {
   if (!/\.xml$/i.test(file.name)) return msg(`"${file.name}" không phải tệp .XML. ${/\.(e2k|\$et|edb)$/i.test(file.name) ? 'Tệp này chỉ có mô hình, không có kết quả phân tích. ' : ''}Trong ETABS: File → Export → XML, chọn tất cả thông số đầu vào và kết quả.`, 1);
   try {
     msg('Đang đọc mô hình và kết quả ETABS…'); await tick(); const { model, res } = readEtabsXml(await file.arrayBuffer()), topo = D.topology(model, buildMesh(model)), combos = D.defaultCombos(model, res), x = D.defaultExtra(model, combos);
-    Object.assign(S, { model, res, topo, combos, x, groups: D.makeGroups(model, topo, x), joints: null }); S.info.file = file.name; S.info.project = S.info.auto === S.info.project ? file.name.replace(/\.xml$/i, '') : S.info.project; S.info.auto = file.name.replace(/\.xml$/i, '');
-    sel = selR = selC = null; hi = new Set(); msg(''); $('#drop').hidden = true; $('#app').hidden = false; run(); bolt.init(); params(); extraF(); combosT(); infoF(); tab('ext');
+    Object.assign(S, { model, res, topo, combos, x, groups: D.makeGroups(model, topo, x), joints: null, bases: null }); S.info.file = file.name; S.info.project = S.info.auto === S.info.project ? file.name.replace(/\.xml$/i, '') : S.info.project; S.info.auto = file.name.replace(/\.xml$/i, '');
+    sel = selR = selC = null; hi = new Set(); msg(''); $('#drop').hidden = true; $('#app').hidden = false; run(); bolt.init(); base.init(); params(); extraF(); combosT(); infoF(); tab('ext');
   } catch (e) { console.error(e); msg('Không đọc được tệp: ' + e.message, 1); }
 }
 function run() {
@@ -24,7 +24,7 @@ function run() {
   $('#sum').innerHTML = `<b>${n.n}</b> thanh đã kiểm tra, <span class="ok">${n.n - n.bad} đạt</span>, <span class="bad">${n.bad} không đạt</span>${n.bad ? ` (${n.str} không đạt độ bền hoặc ổn định, ${n.serv} chỉ không đạt độ mảnh hoặc biến dạng)` : ''}`;
   $('#srcN').textContent = `Kết quả ETABS ${S.model.version}: ${S.res.rows} dòng nội lực, ${S.res.dispRows} dòng chuyển vị`; $('#bX').disabled = $('#bP').disabled = false;
   $('#warn').innerHTML = S.warnings.map((w, i) => `<div class="w"><b>${esc(w.t)}.</b> ${esc(w.m)}${w.frames || w.nodes ? `<button class="sm" data-w="${i}">Tô sáng trên mô hình</button>` : ''}</div>`).join('');
-  groupsT(); detail(); draw(); bolt.rerun();
+  groupsT(); detail(); draw(); bolt.rerun(); base.rerun();
 }
 function groupsT() {
   $('#gT').innerHTML = '<thead><tr><th>Nhóm</th><th>Tiết diện</th><th class="n">Thanh</th><th class="n">Không đạt</th><th>Quyết định bởi</th><th>Tổ hợp</th><th class="n">K max</th></tr></thead><tbody>' + S.groups.map((g, i) => { const r = g.res[0]; return `<tr class="pick${sel === i ? ' sel' : ''}" data-g="${i}" tabindex="0"><td>${D.CATS[g.cat]}</td><td>${esc(g.name)}</td><td class="n">${g.frames.length}</td><td class="n">${g.res.filter(q => q.ratio > 1).length}</td><td>${r?.gov ? CHECKS[r.gov.id][0] : groupNote(g)}</td><td>${esc(r?.gov?.combo ?? '')}</td><td class="n">${r?.gov ? K(g.ratio) : '—'}</td></tr>`; }).join('') + '</tbody>';
@@ -105,4 +105,4 @@ const exp = (b, f) => $(b).addEventListener('click', async () => { const el = $(
 exp('#bX', async () => { const { buildXlsx } = await import('./report-xlsx.js'); save(await buildXlsx(S, window.ExcelJS), fname('xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); });
 const fonts = async () => { const o = {}; for (const [k, n] of [['normal', 'Regular'], ['bold', 'Bold']]) { const r = await fetch(`fonts/OpenSans-${n}.ttf`); if (!r.ok) throw new Error('không tải được phông chữ'); const u = new Uint8Array(await r.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); o[k] = btoa(s); } return o; };
 exp('#bP', async () => { const { buildPdf } = await import('./report-pdf.js'); save(buildPdf(S, window.jspdf.jsPDF, await fonts()), fname('pdf'), 'application/pdf'); });
-const bolt = mountBolt({ S: () => S, show: f => { hi = new Set(f); tab('res'); draw(); }, save, exp, fonts });
+const CC = { S: () => S, show: f => { hi = new Set(f); tab('res'); draw(); }, save, exp, fonts }, bolt = mountBolt(CC), base = mountBase(CC);

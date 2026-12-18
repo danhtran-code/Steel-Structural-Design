@@ -100,3 +100,31 @@ test('liên kết bu lông trên tệp XML trong ref/: tìm nút, đề xuất �
     assert.ok(J.length > 0); const ends = new Set(); for (const j of J) for (const e of j.ends) { const key = e.k + e.end; assert.ok(!ends.has(key)); ends.add(key); }
     for (const j of J) { j.sol = B.propose(j, B.jointForces(j, F, c, x.gn), 'SS400'); B.runJoint(j, F, c, x.gn); assert.ok(j.K !== null && j.K <= 1, `${B.jointName(j)}: K = ${j.K}`); } }
 });
+
+// ---- chân cột – bu lông neo (Phụ lục L): đối chiếu số tính tay
+test('chân cột: (L.5), (L.3), (L.1), (L.9), (L.10) khớp tính tay', async () => {
+  const A = await import('../js/base.js');
+  const s = { anc: 'L', steel: 'S235', d: 30, nt: 2, msel: 'M3', vsel: 'V23', hc: 300, L: 600, B: 400, tp: 30, ab: 60, sb: 280, conc: 'B20', phib: 1, H: 600, ce: 150, load: 's', vtrans: 'fr', grade: 'SS400', gm: null, gc: 1 };
+  const B = A.steps(s), g = k => c.L.find(q => q.k === k).v; let c = A.check(B, { P: -200, V2: 50, V3: 0, M2: 0, M3: 150 });
+  // cột nén 200 kN, M = 150 kN·m: x từ cân bằng mô men với trục bu lông, P = (Rb·bs·x − N)/n
+  const MA = 150 + 200 * 0.24, x = 540 - Math.sqrt(540 ** 2 - 2 * MA * 1e6 / (11.5 * 400)), P = (11.5 * 400 * x / 1e3 - 200) / 2, fba = 0.8 * 225;
+  near(g('x'), x); near(g('P'), P); near(g('K1'), 1.05 * P * 1e3 / (561 * fba)); near(g('K2'), 2 * MA * 1e6 / (11.5 * 400 * 540 ** 2)); near(g('K3'), 50e3 / (0.25 * (2 * 561 * fba / 4 + 200e3)));
+  // cột kéo 100 kN, M = 50 kN·m: P = N/n + M·y1/Σy²
+  c = A.check(B, { P: 100, V2: 0, V3: 0, M2: 0, M3: 50 }); near(g('P'), 100 / 4 + 50e3 / (4 * 240)); assert.equal(g('K2'), 0);
+  // nén nhỏ, không có lực kéo trong bu lông
+  c = A.check(B, { P: -300, V2: 0, V3: 0, M2: 0, M3: 5 }); assert.equal(g('P'), 0); near(g('K2'), 300e3 / (11.5 * 400 * (600 - 2 * 5e6 / 300e3)));
+  // H0 = 25d·m1·m2 với m1 = Rbt(B12,5)/Rbt(B20), m2 = 1 (S235)
+  const h = A.detailing(B).find(q => /Chiều sâu ngàm/.test(q.t)); near(h.lim, 25 * 30 * 0.66 / 0.9); assert.ok(h.ok);
+  assert.ok(A.check(B, { P: -10, V2: 0, V3: 0, M2: 40, M3: 100 }).warn.length === 1);
+  for (const [k] of A.BFIELDS) assert.ok(k in A.baseSol({ kind: 'fix', geo: { h: 300, bf: 200 } }, 'SS400'), k);
+  // chân khớp chịu nhổ: đề xuất đạt cả cường độ và cấu tạo
+  const j = { kind: 'pin', geo: { shape: 'I', h: 300, bf: 150, tf: 10, tw: 6 } }, Fs = [{ P: 80, V2: 30, V3: 5, M2: 0, M3: 0 }, { P: -150, V2: 40, V3: 0, M2: 0, M3: 0 }], sp = A.proposeBase(j, Fs, 'SS400'), q = A.baseGroupK(sp, Fs);
+  assert.equal(sp.msel, 'none'); assert.ok(q.K <= 1 && q.ok, JSON.stringify(sp));
+});
+test('chân cột trên tệp XML trong ref/: chỉ lấy đầu dưới cột trên gối, đề xuất đạt', { skip: !xml.length }, async () => {
+  const B = await import('../js/bolt.js'), A = await import('../js/base.js');
+  for (const n of xml) { const b = readFileSync(new URL(encodeURIComponent(n), dir)), { model: m, res } = readEtabsXml(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), t = topology(m, buildMesh(m)), c = D.defaultCombos(m, res), x = D.defaultExtra(m, c), g = D.makeGroups(m, t, x), F = D.forceGetter(res, x), J = A.findBases(m, t, g);
+    assert.ok(J.length > 0);
+    for (const j of J) { for (const e of j.ends) { const f = m.frames[e.k]; assert.equal(f.kind, 'column'); assert.ok(m.joints[f.i - 1].fix); }
+      j.sol = A.proposeBase(j, B.jointForces(j, F, c, x.gn), 'SS400'); A.runBase(j, F, c, x.gn); assert.ok(j.K !== null && j.K <= 1 && j.detOk, `${A.baseName(j)}: K = ${j.K}`); } }
+});

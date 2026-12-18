@@ -15,6 +15,7 @@ Không cần cài gói. Có thể đưa `index.html`, `css/`, `js/`, `vendor/`, 
 3. Tab **Thông tin bổ sung**: những gì ETABS không có (mác thép, tải tính toán hay tiêu chuẩn, khoảng cách giằng, γc, giới hạn võng, γn). Ô có ít lựa chọn là danh sách chọn. Ô nền vàng là giá trị thường dùng app điền sẵn; sửa hoặc bấm xác nhận. Báo cáo ghi rõ mục nào chưa xác nhận. Mở "Cách nhập và nơi tra" dưới mỗi ô để xem giá trị theo từng trường hợp và điều khoản.
 4. Tab **Tham số nhóm**: đặt riêng cho từng loại tiết diện nếu cần; bấm tên cột có dấu ? để xem hướng dẫn. Kiểm tra tab **Tổ hợp tải trọng**, điền **Thông tin thuyết minh**, rồi xuất.
 5. Tab **Liên kết bu lông**: app tìm các nút có thanh thép nối nhau (thanh giằng – bản mã, dầm/xà – cột ngàm hoặc khớp, nối xà, nối cột) và gộp nút cùng loại, cùng tiết diện thành nhóm. Bỏ chọn nhóm không cần kiểm tra; với mỗi nhóm, sửa giải pháp app đề xuất (kiểu liên kết, cấp độ bền, đường kính, bố trí, bản thép). Mỗi vị trí được kiểm tra với nội lực đầu thanh của mọi tổ hợp "Chịu lực". Nút **Xuất Excel liên kết**, **Xuất PDF liên kết** cho thuyết minh riêng của phần liên kết.
+6. Tab **Chân cột – bu lông neo**: tính riêng các chân cột thép nằm trên gối tựa của mô hình (đầu dưới của cột), gộp theo kiểu gối (ngàm, khớp) và tiết diện. Với mỗi nhóm, sửa giải pháp app đề xuất (dạng bu lông neo, thép, đường kính, số bu lông, bản đế, bê tông móng, chiều sâu ngàm). Nội lực lấy tại chân cột của mọi tổ hợp "Chịu lực". Nút **Xuất Excel chân cột**, **Xuất PDF chân cột** cho thuyết minh riêng.
 
 ## Phạm vi
 
@@ -30,7 +31,8 @@ Không cần cài gói. Có thể đưa `index.html`, `css/`, `js/`, `vendor/`, 
 - Kiểm tra tại các mặt cắt (station) ETABS xuất ra. Độ võng giữa hai nút tích phân từ biểu đồ M3 của ETABS.
 - Liên kết bu lông (TCVN 5575:2024 mục 6.4, 14.2, 14.3, 15.9.6): chịu cắt và ép mặt (186), (187), β mối nối dài, tăng số bu lông 14.2.14; ma sát (191), (192), Bảng 45; mặt bích chịu kéo (188), đồng thời cắt và kéo (190), mặt bích ma sát 14.3.6; tiết diện thực của bản; cấu tạo theo Bảng 43. Nhóm bu lông chịu cắt là lưới đều, mô men phân phối theo 14.2.11. Lực kéo trong bu lông mặt bích phân phối tuyến tính quanh trọng tâm cánh nén (phương pháp gần đúng theo 15.9.7), dùng |M| nên bố trí phải đối xứng hoặc mô men không đổi chiều. Kết quả trùng với bảng tính Excel độc lập trong `tools/bolt-xlsx/`.
 - Liên kết chưa gồm: bản mặt bích chịu uốn, cánh và bụng cột vùng nút (15.9.8 c, 15.9.9), đường hàn, cắt khối, ổn định bản mã, xoắn T.
-- Không gồm: liên kết hàn, bản đế, bu lông neo, móng, cầu trục, mỏi, động đất, xoắn kiềm chế, P–Δ, thép tạo hình nguội.
+- Chân cột – bu lông neo (TCVN 5575:2024 mục 6.5, 15.10, Phụ lục L, Bảng C.3; bê tông theo TCVN 5574:2018): lực kéo trong bu lông (L.5) khi cột nén, với chiều cao vùng nén từ cân bằng mô men; (L.3) khi cột kéo; bền bu lông (L.1) với k0; lực trượt chịu bằng ma sát (L.9); ép mặt bê tông; lực siết trước L.4.1; chiều sâu ngàm (L.10), khoảng cách và đến mép móng theo Bảng L.1, L.5.3. Bản đế kiểm tra bổ sung theo sơ đồ công xôn (tiêu chuẩn không có công thức). Chưa gồm: uốn hai phương đồng thời, mỏi (L.2), đường hàn và sườn chân cột, chốt chống cắt, móng.
+- Không gồm: liên kết hàn, móng, cầu trục, mỏi, động đất, xoắn kiềm chế, P–Δ, thép tạo hình nguội.
 - Mới thử với một tệp XML của ETABS 18.1.1. Tên cột của bảng giải phóng liên kết (Releases) và thép ống chưa đối chiếu được với tệp thật.
 
 ## Mã nguồn
@@ -43,8 +45,10 @@ Không cần cài gói. Có thể đưa `index.html`, `css/`, `js/`, `vendor/`, 
 | `js/design.js` | Thông tin bổ sung, chiều dài tính toán, nhóm, vòng lặp kiểm tra, cảnh báo |
 | `js/calc.js` | Diễn giải từng bước, dùng chung cho Excel, PDF và giao diện |
 | `js/help.js` | Danh sách ô nhập và hướng dẫn: giá trị theo trường hợp, điều khoản TCVN 5575:2024, TCVN 2737:2023 |
-| `js/bolt.js`, `js/bolt-ui.js` | Liên kết bu lông: tìm nút, đề xuất, công thức (dùng chung cho trình duyệt và Excel), tab giao diện |
-| `js/report-*.js` | Xuất thuyết minh; `report-bolt.js` cho liên kết bu lông |
+| `js/bolt.js` | Liên kết bu lông: tìm nút, đề xuất, công thức (dùng chung cho trình duyệt và Excel) |
+| `js/base.js` | Chân cột – bu lông neo theo Phụ lục L: tìm chân cột, đề xuất, công thức |
+| `js/conn-ui.js`, `js/bolt-ui.js` | Giao diện dùng chung cho hai tab liên kết bu lông và chân cột |
+| `js/report-*.js` | Xuất thuyết minh; `report-bolt.js` cho liên kết bu lông và chân cột |
 | `tools/bolt-xlsx/` | Bảng tính Excel độc lập kiểm tra liên kết bu lông (Python, `uv run python build.py`) |
 | `tools/edb/` | Bộ đọc `.EDB` và bộ giải khung cũ, chỉ để kiểm chứng, app không dùng |
 

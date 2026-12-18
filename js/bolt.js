@@ -285,6 +285,20 @@ export function boltBasis() {
     'Nhóm bu lông chịu cắt (chịu cắt, ma sát): lực dọc và lực cắt chia đều cho các bu lông (14.2.10, 14.3.4); mô men trong mặt phẳng nhóm, kể cả V·e, phân phối tỉ lệ với khoảng cách đến trọng tâm nhóm (14.2.11); bu lông xa nhất kiểm tra theo hợp lực (14.2.12). Nhóm là lưới đều nc × nr; các thành phần cộng theo trị tuyệt đối, thiên về an toàn.',
     'Mặt bích: lực kéo trong bu lông do mô men phân phối tuyến tính theo khoảng cách đến trục quay đặt tại trọng tâm cánh chịu nén, Nt = M·ymax/(m·Σyi²) + max(N; 0)/n. Đây là phương pháp gần đúng mà 15.9.7 cho phép. Mô men lấy trị tuyệt đối, nên bố trí bu lông phải đối xứng hoặc mô men không đổi chiều. Lực nén không được kể để giảm lực kéo.',
     'Cường độ bu lông: fvb, ftb lấy trị nhỏ hơn giữa Bảng C.4 và hệ số của Bảng 5 (cấp 5.8: Bảng C.4 ghi fvb = 210 MPa, công thức cho 205 MPa). fcb tính theo Bảng 5 với γm của thép bản (Bảng C.5 cho trị số ứng với γm ≈ 1,025).',
-    'Không gồm: độ bền bản mặt bích chịu uốn, cánh và bụng cột trong vùng nút, sườn gia cường (15.9.8 c, 15.9.9); đường hàn (14.1); phá hoại cắt khối của bản mã; ổn định bản mã; bu lông neo và chân cột (Phụ lục L); mỏi; xoắn T. Các phần này phải kiểm tra riêng.',
+    'Không gồm: độ bền bản mặt bích chịu uốn, cánh và bụng cột trong vùng nút, sườn gia cường (15.9.8 c, 15.9.9); đường hàn (14.1); phá hoại cắt khối của bản mã; ổn định bản mã; bu lông neo và chân cột (tính riêng ở tab Chân cột – bu lông neo, theo Phụ lục L); mỏi; xoắn T. Các phần này phải kiểm tra riêng.',
   ];
 }
+
+// ---- cấu hình dùng chung cho giao diện và báo cáo (conn-ui.js, report-bolt.js)
+export const KIT = {
+  key: 'joints', p: 'j', code: 'LK', find: findJoints, propose, run: runJoint, check, text: solText, name: jointName, kind: j => KINDS[j.kind], FIELDS, basis: boltBasis,
+  mate: j => ['brace', 'bb', 'cc'].includes(j.kind) ? '' : j.mate,
+  relay: j => layout({ ...j.sol, _rows: j.sol.ys.length || 2 }, j), layBtn: 'Đặt lại khoảng cách theo đường kính', zero: ['e', 'bp', 'n2', 'px', 'py'],
+  fix(s, k, j) {
+    if (k === 'type' && isEP(s.type) && !s.ys.length) Object.assign(s, layout({ ...s, msel: 'M3' }, j));
+    if (k === 'type' && !isEP(s.type) && s.nc * s.nr < 1) Object.assign(s, { nc: 2, nr: 1 });
+    if (k === 'acc' && s.acc === 'A') s.dl = 0;
+  },
+  det: 'Cấu tạo (Bảng 43, 14.3.7)', doc: 'LIÊN KẾT BU LÔNG', short: 'Liên kết bu lông', file: 'Lien ket bu long', kindHead: 'Loại nút', unit: 'nhóm nút',
+  none: 'Không tìm thấy nút liên kết giữa các thanh thép.', head: j => `Kiểu liên kết: ${TYPES[j.sol.type]}. Giải pháp: ${solText(j.sol)}.`,
+};
