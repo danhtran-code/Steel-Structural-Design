@@ -5,9 +5,10 @@ import { num } from './calc.js';
 // R: cấu hình KIT của bolt.js (liên kết bu lông) hoặc base.js (chân cột – bu lông neo)
 const done = (S, R) => S[R.key].map((j, i) => ({ j, i })).filter(({ j }) => j.on && j.res?.length && j.B);
 const onAll = (S, R) => S[R.key].map((j, i) => ({ j, i })).filter(({ j }) => j.on);
-const limT = q => typeof q.lim === 'number' ? `${q.op} ${num(q.lim, 1)}` : `${q.op} ${q.lim}`, valT = q => typeof q.v === 'number' ? num(q.v, 0) : String(q.v);
+const limT = q => typeof q.lim === 'number' ? `${q.op} ${num(q.lim, 1)}` : `${q.op} ${q.lim}`, dec = v => Number.isInteger(v) || Math.abs(v) >= 20 ? 0 : 2, valT = q => typeof q.v === 'number' ? num(q.v, dec(q.v)) : String(q.v), unitT = q => q.u ?? (q.txt || typeof q.v !== 'number' ? '' : 'mm');
 const info0 = S => [['Công trình', S.info.project], ['Hạng mục', S.info.item], ['Địa điểm', S.info.place], ['Người tính', S.info.engineer], ['Người kiểm tra', S.info.checker], ['Ngày', S.info.date], ['Tệp mô hình', `${S.info.file} (ETABS ${S.model.version})`]];
-const forceCols = (j, r) => [r.F.P, j.sol.vsel === 'V3' ? Math.abs(r.F.V3) : j.sol.vsel === 'V23' ? Math.hypot(r.F.V2, r.F.V3) : Math.abs(r.F.V2), j.sol.msel === 'none' ? 0 : Math.abs(j.sol.msel === 'M2' ? r.F.M2 : r.F.M3)];
+// M23: thêm cột M2 bên cạnh M3
+const m23 = j => j.sol.msel === 'M23', forceCols = (j, r) => [r.F.P, j.sol.vsel === 'V3' ? Math.abs(r.F.V3) : j.sol.vsel === 'V23' ? Math.hypot(r.F.V2, r.F.V3) : Math.abs(r.F.V2), j.sol.msel === 'none' ? 0 : Math.abs(j.sol.msel === 'M2' ? r.F.M2 : r.F.M3), ...(m23(j) ? [Math.abs(r.F.M2)] : [])];
 const combosUsed = S => S.combos.filter(c => c.use === 'uls').map(c => c.name).join(', ');
 
 // ---------------- Excel
@@ -34,11 +35,12 @@ export async function buildBoltXlsx(S, ExcelJS, R = KIT) {
   const mc = R.mate ? 1 : 0, NC = 11 + mc, w2 = sheet('Tong hop', [7, 24, 26, ...(mc ? [22] : []), 8, 34, 26, 14, 9, 11, 30, 14], true);
   const links = [];
   for (const { j, i } of done(S, R)) {
-    const N = 6, id = R.code + (i + 1), ws = sheet(`${id} ${j.name}`, [50, 10, 44, 14, 9, 20]); title(ws, `${id}. ${R.name(j).toUpperCase()}`, N);
+    const N = 6, id = R.code + (i + 1), ws = sheet(`${id} ${j.name}`, [50, 10, 44, 14, 9, 20, ...(m23(j) ? [12] : [])]); title(ws, `${id}. ${R.name(j).toUpperCase()}`, N);
     para(ws, R.head(j), N, { bold: true });
     para(ws, `${j.ends.length} vị trí: ${j.ends.map(e => e.label).join('; ')}.`, N);
     const r0 = j.res[0], c = R.check(j.B, r0.F), sc = new Map(); let h = '';
     para(ws, `Trình bày tại vị trí bất lợi nhất: ${r0.e.label}, tổ hợp ${r0.combo}.`, N);
+    if (r0.warn?.length) para(ws, 'Lưu ý: ' + r0.warn.join(' '), N, { color: { argb: BAD } });
     const kc = [];
     for (const q of [...j.B.L, ...c.L]) {
       if (q.h !== h) { sub(ws, h = q.h, N); head(ws, ['Đại lượng', 'Ký hiệu', 'Công thức', 'Giá trị', 'Đơn vị', 'Điều khoản']); }
@@ -49,12 +51,12 @@ export async function buildBoltXlsx(S, ExcelJS, R = KIT) {
     }
     const rk = line(ws, ['Hệ số sử dụng lớn nhất', 'K', 'max(Ki)', { formula: `MAX(${kc.join(',')})`, result: c.K }, '', '']); rk.getCell(4).numFmt = '0.000'; rk.font = { name: FN, size: 11, bold: true };
     const rl = line(ws, ['Kết luận về cường độ', '', '', { formula: `IF(D${rk.number}<=1,"ĐẠT","KHÔNG ĐẠT")`, result: c.K <= 1 ? 'ĐẠT' : 'KHÔNG ĐẠT' }, '', '']); status(ws, rl.getCell(4), `D${rk.number}`);
-    ws.addRow([]); sub(ws, R.det, N); head(ws, ['Yêu cầu', 'Thực tế (mm)', 'Giới hạn', 'Điều khoản', '', 'Kết luận']);
-    let d0 = 0, d1 = 0; for (const q of j.det) { const r = line(ws, [q.t, q.v, limT(q), q.r, '', q.ok ? 'Đạt' : 'Không đạt'], [, '0']); d0 ||= r.number; d1 = r.number; r.getCell(6).font = { name: FN, size: 11, bold: true, color: { argb: q.ok ? OKC : BAD } }; }
+    ws.addRow([]); sub(ws, R.det, N); head(ws, ['Yêu cầu', 'Thực tế', 'Giới hạn', 'Điều khoản', 'Đơn vị', 'Kết luận']);
+    let d0 = 0, d1 = 0; for (const q of j.det) { const r = line(ws, [q.t, q.v, limT(q), q.r, unitT(q), q.ok ? 'Đạt' : 'Không đạt'], [, typeof q.v === 'number' && dec(q.v) ? '0.00' : '0']); d0 ||= r.number; d1 = r.number; r.getCell(6).font = { name: FN, size: 11, bold: true, color: { argb: q.ok ? OKC : BAD } }; }
     const [, , note] = R.status(j), rn = line(ws, ['Ghi chú: ngoài phạm vi sơ đồ, thiếu nội lực', '', '', note, '', '']); ws.mergeCells(rn.number, 4, rn.number, 6); if (note) rn.getCell(4).font = { name: FN, size: 11, color: { argb: BAD } }; rn.height = 15.5 * Math.max(1, Math.ceil(note.length / 70));
     const ok0 = R.status(j)[1], rg = line(ws, ['Kết luận chung (cường độ, cấu tạo, phạm vi)', '', '', { formula: `IF(LEN(D${rn.number})>0,"CHƯA KẾT LUẬN",IF(AND(D${rk.number}<=1,COUNTIF(F${d0}:F${d1},"Không đạt")=0),"ĐẠT","KHÔNG ĐẠT"))`, result: note ? 'CHƯA KẾT LUẬN' : ok0 ? 'ĐẠT' : 'KHÔNG ĐẠT' }, '', '']); rg.font = { name: FN, size: 11, bold: true }; verdict(ws, rg.getCell(4));
-    ws.addRow([]); sub(ws, 'Kết quả tại các vị trí (tổ hợp bất lợi nhất của từng vị trí)', N); head(ws, ['Vị trí', 'N (kN)', 'Tổ hợp', 'V (kN)', 'M (kN·m)', 'K']);
-    for (const q of j.res) { const [n, v, m] = forceCols(j, q), r = line(ws, [q.e.label, n, q.combo, v, m, q.K], [, '0.00', , '0.00', '0.00', '0.000']); r.getCell(6).font = { name: FN, size: 11, bold: true, color: { argb: q.K <= 1 ? OKC : BAD } }; }
+    ws.addRow([]); sub(ws, 'Kết quả tại các vị trí (tổ hợp bất lợi nhất của từng vị trí)', N); head(ws, ['Vị trí', 'N (kN)', 'Tổ hợp', 'V (kN)', m23(j) ? 'M3 (kN·m)' : 'M (kN·m)', 'K', ...(m23(j) ? ['M2 (kN·m)'] : [])]);
+    for (const q of j.res) { const [n, v, m, m2] = forceCols(j, q), r = line(ws, [q.e.label, n, q.combo, v, m, q.K, ...(m23(j) ? [m2] : [])], [, '0.00', , '0.00', '0.00', '0.000', '0.00']); r.getCell(6).font = { name: FN, size: 11, bold: true, color: { argb: q.K <= 1 ? OKC : BAD } }; }
     links.push({ j, i, ref: `'${ws.name}'!$D$${rk.number}` });
   }
   for (const { j, i } of onAll(S, R)) if (!links.some(q => q.j === j)) links.push({ j, i, ref: null });
@@ -109,8 +111,8 @@ export function buildBoltPdf(S, jsPDF, fonts, R = KIT) {
     body.push([{ content: `K = ${num(c.K)} ${c.K <= 1 ? '≤' : '>'} 1: ${c.K <= 1 ? 'ĐẠT' : 'KHÔNG ĐẠT'}`, colSpan: 6, styles: { fontStyle: 'bold', halign: 'right', textColor: c.K <= 1 ? OK : BD } }]);
     table({ head: [['Đại lượng', 'Ký hiệu', 'Công thức', 'Giá trị', 'Đơn vị', 'Điều khoản']], body, columnStyles: cs, styles: { ...st, fontSize: 8 } });
     H(R.det, 2);
-    table({ head: [['Yêu cầu', 'Thực tế (mm)', 'Giới hạn (mm)', 'Điều khoản', 'Kết luận']], body: j.det.map(q => [q.t, valT(q), limT(q), q.r, q.ok ? 'Đạt' : 'Không đạt']), styles: { ...st, fontSize: 8 }, columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } }, didParseCell: c2 => { if (c2.section === 'body' && c2.column.index === 4) col(c2, c2.cell.raw === 'Đạt'); } });
-    if (j.res.length > 1) { H('Kết quả tại các vị trí', 2); table({ head: [['Vị trí', 'Tổ hợp', 'N (kN)', 'V (kN)', 'M (kN·m)', 'K']], body: j.res.map(q => { const [n, v, m] = forceCols(j, q); return [q.e.label, q.combo, num(n, 2), num(v, 2), num(m, 2), num(q.K, 2)]; }), styles: { ...st, fontSize: 7.6 }, columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } }, didParseCell: c2 => { if (c2.section === 'body' && c2.column.index === 5) col(c2, +String(c2.cell.raw).replace(',', '.') <= 1); } }); }
+    table({ head: [['Yêu cầu', 'Thực tế', 'Giới hạn', 'Đơn vị', 'Điều khoản', 'Kết luận']], body: j.det.map(q => [q.t, valT(q), limT(q), unitT(q), q.r, q.ok ? 'Đạt' : 'Không đạt']), styles: { ...st, fontSize: 8 }, columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } }, didParseCell: c2 => { if (c2.section === 'body' && c2.column.index === 5) col(c2, c2.cell.raw === 'Đạt'); } });
+    if (j.res.length > 1) { H('Kết quả tại các vị trí', 2); table({ head: [['Vị trí', 'Tổ hợp', 'N (kN)', 'V (kN)', m23(j) ? 'M3 (kN·m)' : 'M (kN·m)', 'K', ...(m23(j) ? ['M2 (kN·m)'] : [])]], body: j.res.map(q => { const [n, v, m, m2] = forceCols(j, q); return [q.e.label, q.combo, num(n, 2), num(v, 2), num(m, 2), num(q.K, 2), ...(m23(j) ? [num(m2, 2)] : [])]; }), styles: { ...st, fontSize: 7.6 }, columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } }, didParseCell: c2 => { if (c2.section === 'body' && c2.column.index === 5) col(c2, +String(c2.cell.raw).replace(',', '.') <= 1); } }); }
   });
   d.setPage(tocPage); d.setFont('OS', 'bold').setFontSize(13).setTextColor(...NV).text('Mục lục', L, 22); let ty = 32; d.setFontSize(10).setTextColor(25, 32, 38);
   for (const [t, p] of toc) { if (ty > 280) break; d.setFont('OS', 'normal'); const x = /^3\.\d/.test(t) ? L + 6 : L; d.text(d.splitTextToSize(t, W - 20)[0], x, ty); d.text(String(p), L + W, ty, { align: 'right' }); d.link(L, ty - 4, W, 5.5, { pageNumber: p }); ty += 6.5; }

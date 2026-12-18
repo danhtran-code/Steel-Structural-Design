@@ -102,24 +102,43 @@ test('liên kết bu lông trên tệp XML trong ref/: tìm nút, đề xuất �
 });
 
 // ---- chân cột – bu lông neo (Phụ lục L): đối chiếu số tính tay
-test('chân cột: (L.5), (L.3), (L.1), (L.9), (L.10) khớp tính tay', async () => {
+test('chân cột: (L.5), (L.3), (L.1), (L.9), (L.10), 8.6 khớp tính tay', async () => {
   const A = await import('../js/base.js');
-  const s = { anc: 'L', steel: 'S235', d: 30, nt: 2, msel: 'M3', vsel: 'V23', hc: 300, L: 600, B: 400, tp: 30, ab: 60, sb: 280, conc: 'B20', phib: 1, H: 600, ce: 150, load: 's', vtrans: 'fr', grade: 'SS400', gm: null, gc: 1 };
+  const s = { anc: 'L', steel: 'S235', d: 30, nt: 2, msel: 'M3', vsel: 'V23', csh: 'I', ch: 300, cb: 200, ctf: 12, ctw: 8, L: 600, B: 400, tp: 30, ab: 60, sb: 280, conc: 'B20', phib: 1, H: 600, ce: 150, load: 's', cyc: 4, l2: false, vtrans: 'fr', grade: 'SS400', gm: null, gc: 1 };
   const B = A.steps(s), g = k => c.L.find(q => q.k === k).v; let c = A.check(B, { P: -200, V2: 50, V3: 0, M2: 0, M3: 150 });
   // cột nén 200 kN, M = 150 kN·m: x từ cân bằng mô men với trục bu lông, P = (Rb·bs·x − N)/n
-  const MA = 150 + 200 * 0.24, x = 540 - Math.sqrt(540 ** 2 - 2 * MA * 1e6 / (11.5 * 400)), P = (11.5 * 400 * x / 1e3 - 200) / 2, fba = 0.8 * 225;
-  near(g('x'), x); near(g('P'), P); near(g('K1'), 1.05 * P * 1e3 / (561 * fba)); near(g('K2'), 2 * MA * 1e6 / (11.5 * 400 * 540 ** 2)); near(g('K3'), 50e3 / (0.25 * (2 * 561 * fba / 4 + 200e3)));
-  // cột kéo 100 kN, M = 50 kN·m: P = N/n + M·y1/Σy²
-  c = A.check(B, { P: 100, V2: 0, V3: 0, M2: 0, M3: 50 }); near(g('P'), 100 / 4 + 50e3 / (4 * 240)); assert.equal(g('K2'), 0);
-  // nén nhỏ, không có lực kéo trong bu lông
+  const MA = 150 + 200 * 0.24, x = 540 - Math.sqrt(540 ** 2 - 2 * MA * 1e6 / (11.5 * 400)), P = (11.5 * 400 * x / 1e3 - 200) / 2, fba = 0.8 * 225, xiR = 0.8 / (1 + fba / 700);
+  near(g('x'), x); near(g('P'), P); near(g('K1'), 1.05 * P * 1e3 / (561 * fba)); near(g('K2'), x / (xiR * 540)); near(g('K3'), 50e3 / (0.25 * (2 * 561 * fba / 4 + 200e3)));
+  // 8.6: công xôn c = 150 > x nên q = Rb chỉ trên x; ô bản ba cạnh không chịu tải; γc = 1,2 (mục 9, t ≤ 40)
+  const fyd = B.V.fyp / B.V.gm, Mc = 11.5 * x * (150 - x / 2), Mt = 2 * P * 1e3 * 90 / 360;
+  near(g('Mc'), Mc); assert.equal(g('Mp'), 0); near(g('Mt'), Mt); near(B.V.gcp, 1.2); near(g('K4'), 6 * Math.max(Mc, Mt) / (900 * fyd * 1.2));
+  near(g('F1'), Math.max(0, 1.3 * (50 - 200 * 0.25) / (4 * 0.25)) + 0); near(g('Fs'), 0.75 * P);
+  // cột kéo 100 kN, M = 20 kN·m: MA < 0, bản đế tách khỏi móng, P = N/n + M·y1/Σy², không có ma sát
+  c = A.check(B, { P: 100, V2: 0, V3: 0, M2: 0, M3: 20 }); near(g('P'), 100 / 4 + 20e3 / (4 * 240)); assert.equal(g('K2'), 0); assert.equal(g('K3'), 0);
+  // lực dọc bằng 0, có mô men: MA > 0 nên vẫn có vùng nén (L.5); liên tục quanh N = 0
+  const P0 = A.check(B, { P: 0, V2: 0, V3: 0, M2: 0, M3: 100 }).L.find(q => q.k === 'P').v, Pm = A.check(B, { P: -0.01, V2: 0, V3: 0, M2: 0, M3: 100 }).L.find(q => q.k === 'P').v, Pp = A.check(B, { P: 0.01, V2: 0, V3: 0, M2: 0, M3: 100 }).L.find(q => q.k === 'P').v;
+  const x0 = 540 - Math.sqrt(540 ** 2 - 2 * 100e6 / (11.5 * 400)); near(P0, 11.5 * 400 * x0 / 2e3); assert.ok(Math.abs(Pm - P0) < 0.01 && Math.abs(Pp - P0) < 0.01);
+  // liên tục tại MA = 0 (N kéo, M = N·y1)
+  const Pa = A.check(B, { P: 100, V2: 0, V3: 0, M2: 0, M3: 24 - 1e-6 }).L.find(q => q.k === 'P').v, Pb = A.check(B, { P: 100, V2: 0, V3: 0, M2: 0, M3: 24 + 1e-6 }).L.find(q => q.k === 'P').v; assert.ok(Math.abs(Pa - Pb) < 1e-3, `${Pa} ${Pb}`);
+  // nén nhỏ, không có lực kéo trong bu lông: q = Nc/[bs(L − 2e0)]
   c = A.check(B, { P: -300, V2: 0, V3: 0, M2: 0, M3: 5 }); assert.equal(g('P'), 0); near(g('K2'), 300e3 / (11.5 * 400 * (600 - 2 * 5e6 / 300e3)));
-  // H0 = 25d·m1·m2 với m1 = Rbt(B12,5)/Rbt(B20), m2 = 1 (S235)
+  // H0 = 25d·m1·m2 với m1 = Rbt(B12,5)/Rbt(B20), m2 = 1 (S235); bu lông lắp sau d ≥ 24: m1 = 1 (L.5.1)
   const h = A.detailing(B).find(q => /Chiều sâu ngàm/.test(q.t)); near(h.lim, 25 * 30 * 0.66 / 0.9); assert.ok(h.ok);
-  assert.ok(A.check(B, { P: -10, V2: 0, V3: 0, M2: 40, M3: 100 }).warn.length === 1);
+  near(A.detailing(A.steps({ ...s, anc: 'straight' })).find(q => /Chiều sâu ngàm/.test(q.t)).lim, 10 * 30);
+  // L.2: công trình có cầu trục không dùng bu lông thẳng lắp sau; đầu côn cần H ≥ 20d
+  assert.ok(A.detailing(A.steps({ ...s, anc: 'straight', l2: true })).some(q => q.r === 'L.2' && !q.ok)); assert.ok(A.detailing(A.steps({ ...s, anc: 'cone', H: 600, l2: true })).every(q => q.r !== 'L.2' || q.ok));
+  // nội lực ngoài sơ đồ: mô men phương kia, chân khớp có mô men, lực trượt phương kia, chốt chống cắt
+  assert.ok(A.check(B, { P: -10, V2: 0, V3: 0, M2: 40, M3: 100 }).out); assert.ok(A.check(A.steps({ ...s, msel: 'none' }), { P: -10, V2: 0, V3: 0, M2: 0, M3: 5 }).out);
+  assert.ok(A.check(A.steps({ ...s, vsel: 'V2' }), { P: -100, V2: 10, V3: 8, M2: 0, M3: 50 }).out); assert.ok(A.check(A.steps({ ...s, vtrans: 'key' }), { P: -100, V2: 10, V3: 0, M2: 0, M3: 50 }).out);
+  // tải động: mỏi (L.2), χ = 0,4, ζ(30) = 1,3, α = 1
+  c = A.check(A.steps({ ...s, load: 'd' }), { P: -200, V2: 0, V3: 0, M2: 0, M3: 150 }); near(g('K5'), 1.8 * 0.4 * 1.3 * g('P') * 1e3 / (561 * fba));
+  // thép bu lông neo ngoài Bảng C.3: báo lỗi
+  assert.throws(() => A.steps({ ...s, steel: 'c88' }));
   for (const [k] of A.BFIELDS) assert.ok(k in A.baseSol({ kind: 'fix', geo: { h: 300, bf: 200 } }, 'SS400'), k);
-  // chân khớp chịu nhổ: đề xuất đạt cả cường độ và cấu tạo
-  const j = { kind: 'pin', geo: { shape: 'I', h: 300, bf: 150, tf: 10, tw: 6 } }, Fs = [{ P: 80, V2: 30, V3: 5, M2: 0, M3: 0 }, { P: -150, V2: 40, V3: 0, M2: 0, M3: 0 }], sp = A.proposeBase(j, Fs, 'SS400'), q = A.baseGroupK(sp, Fs);
-  assert.equal(sp.msel, 'none'); assert.ok(q.K <= 1 && q.ok, JSON.stringify(sp));
+  // chân khớp chịu nén và cắt: đề xuất đạt; chịu nhổ kèm lực trượt: không có ma sát, phải dùng chốt (chưa kết luận)
+  const j = { kind: 'pin', geo: { shape: 'I', h: 300, bf: 150, tf: 10, tw: 6 } }, Fs = [{ P: 80, V2: 0, V3: 0, M2: 0, M3: 0 }, { P: -150, V2: 40, V3: 0, M2: 0, M3: 0 }], sp = A.proposeBase(j, Fs, 'SS400'), q = A.baseGroupK(sp, Fs);
+  assert.equal(sp.msel, 'none'); assert.ok(q.K <= 1 && q.ok && !q.out, JSON.stringify(sp));
+  const q2 = A.baseGroupK(A.proposeBase(j, [{ P: 80, V2: 30, V3: 0, M2: 0, M3: 0 }], 'SS400'), [{ P: 80, V2: 30, V3: 0, M2: 0, M3: 0 }]); assert.ok(q2.out);
 });
 test('chân cột trên tệp XML trong ref/: chỉ lấy đầu dưới cột trên gối, đề xuất đạt', { skip: !xml.length }, async () => {
   const B = await import('../js/bolt.js'), A = await import('../js/base.js');
@@ -159,4 +178,14 @@ test('liên kết bu lông: các ca biên theo góp ý GEM, COD', async () => {
   assert.equal(run({ ...fr, a: 30, c: 30 }, { P: 10 }).det.length, 0); assert.ok(!run({ nc: 2, px: 60, a: 33, c: 30 }, { P: 10 }).det.some(t => /mép dọc/.test(t)));
   // B4: tiết diện hộp, mọi hàng nằm ngoài cánh
   const bj = { kind: 'cc', geo: { shape: 'BOX', h: 300, bf: 300, tf: 12, tw: 12 } }, sb = B.layout({ ...B.baseSol(bj, 'SS400'), _rows: 2 }, bj); assert.ok(sb.ys.every(y => y > 300));
+  // T01: trạm nội lực không nằm tại đầu thanh → thiếu nội lực
+  const j1 = { sol: base, ends: [{ k: 0, end: 'I', L: 4000, label: 'A' }] }; B.runJoint(j1, () => [{ x: [1500, 2500], s: [20, 0, 0, 0, 0, 0, 20, 0, 0, 0, 0, 0] }], [{ name: 'A', use: 'uls' }]);
+  assert.equal(j1.missing, 1); assert.ok(/trạm/.test(j1.miss[0])); assert.ok(B.atEnd({ x: [400, 2000] }, 'I', 4000)); assert.ok(B.atEnd({ x: [0, 3600] }, 'J', 4000));
+  // T02: lực cắt phương không chọn
+  assert.ok(run({ ...ep, sym: true }, { M3: 30, V2: 10, V3: 50 }).r.out); assert.ok(!run({ ...ep, sym: true, vsel: 'V23' }, { M3: 30, V2: 10, V3: 50 }).r.out);
+  // T03: 7.1.1.3, trục hàng bu lông cách sống ≥ 0,5b và cách mép ≥ 1,2d
+  const t3 = { type: 'shear', cls: '5.6', d: 16, dl: 2, nc: 2, nr: 1, px: 60, a: 40, st: 6, tout: 6, bp: 144, tp: 6, n2: 1, lb: 75, edge: 'roll' };
+  assert.ok(run({ ...t3, c: 45 }, { P: 50 }).r.out); assert.ok(run({ ...t3, c: 20 }, { P: 50 }).r.out); assert.ok(!run({ ...t3, c: 30 }, { P: 50 }).r.out);
+  // BL-08: hình chiếu lớn nhất theo mọi phương; BL-07: phương lực thay đổi lấy s nhỏ nhất
+  near(run({ nc: 3, px: 60, nr: 6, py: 80, d: 20, a: 45, c: 35 }, { V2: 200 }).b.V.Lj, Math.hypot(120, 400)); assert.equal(run({ nc: 3, px: 70, nr: 2, py: 60, fdir: 'xy' }, { P: 10 }).b.V.s, 60);
 });
