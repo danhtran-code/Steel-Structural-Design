@@ -1,0 +1,9 @@
+[project]
+name = "bolt-xlsx"
+version = "1.0.0"
+description = "Dựng bảng tính Excel kiểm tra liên kết bu lông theo TCVN 5575:2024"
+requires-python = ">=3.11"
+dependencies = ["openpyxl>=3.1"]
+
+[dependency-groups]
+dev = ["formulas>=1.2"]

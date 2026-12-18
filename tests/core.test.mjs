@@ -74,3 +74,29 @@ test('danh sách chọn chứa giá trị mặc định; hệ số tải mặc �
 test('mỗi ô nhập đều có hướng dẫn, nơi tra và trường hợp áp dụng', async () => { const H = await import('../js/help.js'), ok = (h, k) => { assert.ok(h, 'thiếu hướng dẫn ' + k); assert.ok(h.t && h.d && h.ref && h.cases.length > 1, k); assert.ok(h.cases.every(c => c.length === 2 && c[0] && c[1]), k); assert.ok(!/undefined/.test(H.helpBody(h)), k); };
   for (const [k] of H.P) ok(H.HELP_P[k], k); for (const [k] of [...H.XF, ['gam']]) ok(H.HELP_X[k], k); ok(H.HELP_C, 'tổ hợp'); assert.deepEqual(Object.keys(H.HELP_P).sort(), H.P.map(p => p[0]).sort());
   const X = D.defaultExtra({ frames: [], sections: [], materials: [], cases: [] }, []); for (const [k] of H.XF) assert.ok(k in X, k); });
+// ---- liên kết bu lông: đối chiếu với bảng tính Excel đã kiểm (tools/bolt-xlsx)
+test('liên kết bu lông: khớp bảng tính Excel ở ba ví dụ', async () => {
+  const B = await import('../js/bolt.js'), base = { acc: 'B', dl: 2, grade: 'SS400', gm: 1.05, gc: 1, k14: 0, surf: 3, dyn: false, ang: false, bp: 0, tp: 0, n2: 0, e: 0, m: 2, g: 110, ys: [], sym: false, edge: 'cut', vsel: 'V2', msel: 'M3' };
+  const run = (s, F) => B.check(B.steps(s), F);
+  near(run({ ...base, type: 'shear', cls: '5.6', d: 16, nv: 1, nc: 2, nr: 1, px: 60, py: 0, a: 40, c: 30, edge: 'roll', st: 6, tout: 6, msel: 'none' }, { P: 45.2, V2: 0.3, V3: 0, M2: 0, M3: 0.1 }).K, 0.594922, 1e-5);
+  near(run({ ...base, type: 'slip', cls: '10.9', d: 20, nv: 2, nc: 2, nr: 4, px: 70, py: 80, e: 50, a: 45, c: 40, st: 8, tout: 8, surf: 2, bp: 330, tp: 16, n2: 4 }, { P: -8.5, V2: 96.4, V3: 3.1, M2: 0.9, M3: 41.8 }).K, 0.875842, 1e-5);
+  const ep = run({ ...base, type: 'ep', cls: '8.8', d: 24, nv: 1, ys: [560, 470, 330, 210, 90], a: 55, c: 45, st: 14, tout: 14 }, { P: -22.4, V2: 96.5, V3: 0.8, M2: 0.6, M3: -182.3 });
+  near(ep.K, 0.469484, 1e-5); near(ep.L.find(q => q.k === 'Nt').v, 182.3 * 560 / (2 * 695600) * 1000, 1e-6);
+  // mặt bích ma sát: lực kéo làm giảm khả năng chịu trượt (14.3.6)
+  const f = run({ ...base, type: 'epf', cls: '10.9', d: 20, nv: 1, ys: [300, 200], a: 45, c: 40, st: 16, tout: 16 }, { P: 0, V2: 40, V3: 0, M2: 0, M3: 50 }), V = Object.fromEntries(f.L.map(q => [q.k, q.v]));
+  near(f.K, Math.max(V.Nt / (728 * 245 / 1000), V.Nv / (728 * 245 * 0.25 / 1.3 / 1000 * 0.8 * (1 - V.Nt / (728 * 245 / 1000)))), 1e-6);
+});
+test('liên kết bu lông: công thức Excel tính được trong trình duyệt; γb Bảng 44 nội suy; β mối nối dài', async () => {
+  const B = await import('../js/bolt.js');
+  assert.equal(B.evalF('IF(AND({a}>=2,{b}<>1),MIN(3,{a}^2),0)', { a: 2, b: 0 }), 3);
+  const s = { type: 'shear', cls: '8.8', d: 20, acc: 'B', dl: 2, nv: 1, vsel: 'V2', msel: 'none', e: 0, nc: 8, nr: 1, px: 70, py: 0, a: 1.75 * 22, c: 35, edge: 'cut', st: 10, tout: 10, grade: 'SS400', gc: 1, k14: 0, bp: 0 };
+  const V = B.steps(s).V; near(V.gb2, 0.9); near(V.beta, 1 - 0.005 * (490 / 20 - 16)); near(V.Nbm, Math.min(V.Nvb, V.Ncb) * V.beta);
+  assert.ok(B.FIELDS.every(f => f[5] && f[0] in B.baseSol({ kind: 'bc', geo: { shape: 'I', h: 400, bf: 200, tf: 12, tw: 8, A: 7000 }, mt: 10 }, 'SS400')));
+  assert.ok(B.detailing(B.steps({ ...s, px: 40 })).some(q => !q.ok));
+});
+test('liên kết bu lông trên tệp XML trong ref/: tìm nút, đề xuất đạt cường độ', { skip: !xml.length }, async () => {
+  const B = await import('../js/bolt.js');
+  for (const n of xml) { const b = readFileSync(new URL(encodeURIComponent(n), dir)), { model: m, res } = readEtabsXml(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), t = topology(m, buildMesh(m)), c = D.defaultCombos(m, res), x = D.defaultExtra(m, c), g = D.makeGroups(m, t, x), F = D.forceGetter(res, x), J = B.findJoints(m, t, g);
+    assert.ok(J.length > 0); const ends = new Set(); for (const j of J) for (const e of j.ends) { const key = e.k + e.end; assert.ok(!ends.has(key)); ends.add(key); }
+    for (const j of J) { j.sol = B.propose(j, B.jointForces(j, F, c, x.gn), 'SS400'); B.runJoint(j, F, c, x.gn); assert.ok(j.K !== null && j.K <= 1, `${B.jointName(j)}: K = ${j.K}`); } }
+});

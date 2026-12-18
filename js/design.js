@@ -197,11 +197,13 @@ export function frameParams(g, t, f) {
     ltb: p.ltb !== 'auto' ? p.ltb : canti ? 'cantP' : t.Lx / Lb > 2.9 ? 'braced' : t.Lx / Lb > 1.9 ? (f.loads.length ? 'midQ' : 'midP') : f.loads.length ? 'udl' : 'pure', a: p.a, contY: p.contY };
 }
 
+// nội lực ETABS dùng cho kiểm tra chịu lực: bảng tổ hợp nếu không phải nhân thêm hệ số, ngược lại cộng từ bảng các trường hợp tải
+export function forceGetter(etabs, x) { const memo = new Map(); return (k, c) => { const key = k + '|' + c.name; if (!memo.has(key)) { const f = c.f && ulsFactors(c.f, x), same = !c.f || f.every((v, i) => Math.abs(v - c.f[i]) < 1e-12); memo.set(key, (same && etabs.forces(k, c.name)) || (c.f ? etabs.sum(k, f) : null)); } return memo.get(key); }; }
 // ---------- kiểm tra
 export function runDesign(model, topo, groups, combos, etabs, x) {
-  const gn = x.gn, res = new Map(), uls = combos.filter(c => c.use === 'uls'), own = combos.filter(c => c.use === 'sls' && c.f), sls = (own.length ? own : uls.filter(c => c.f)).map(c => ({ name: c.name, f: slsFactors(c.f, x, own.length > 0) })), missing = new Set(), memo = new Map();
+  const gn = x.gn, res = new Map(), uls = combos.filter(c => c.use === 'uls'), own = combos.filter(c => c.use === 'sls' && c.f), sls = (own.length ? own : uls.filter(c => c.f)).map(c => ({ name: c.name, f: slsFactors(c.f, x, own.length > 0) })), missing = new Set();
   // nội lực ETABS: bảng tổ hợp nếu không phải nhân thêm hệ số, ngược lại cộng từ bảng các trường hợp tải
-  const forces = (k, c) => { const key = k + '|' + c.name; if (!memo.has(key)) { const f = c.f && ulsFactors(c.f, x), same = !c.f || f.every((v, i) => Math.abs(v - c.f[i]) < 1e-12); memo.set(key, (same && etabs.forces(k, c.name)) || (c.f ? etabs.sum(k, f) : null)); } return memo.get(key); };
+  const forces = forceGetter(etabs, x);
   // mô men dọc chuỗi thanh thẳng hàng, theo toạ độ của thanh k
   const along = (k, c, si) => { const t = topo[k], o = []; for (const k2 of t.ks) { if (k2 !== k && Math.abs(dot(model.frames[k2].ax[1], model.frames[k].ax[1])) < 0.7) continue; const q = forces(k2, c)?.[si], t2 = topo[k2]; if (q) o.push({ n: q.x.length, x: i => (t2.off + t2.dir * q.x[i] - t.off) * t.dir, m: (i, d) => Math.abs(q.s[6 * i + d]), s: (i, d) => q.s[6 * i + d] }); } return o; };
   // trị số có dấu nhỏ nhất của s·M3 trên đoạn: < 0 nghĩa là cánh phía trục 2 âm chịu nén

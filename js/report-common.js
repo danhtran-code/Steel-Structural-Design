@@ -17,7 +17,7 @@ export function basis({ model, res, design, x }) {
     ...(design.groups.some(g => g.p.on && g.p.noM) ? ['Bỏ qua mô men trong thanh giằng thép góc theo lựa chọn của người dùng (coi liên kết là khớp).'] : []),
     ...(design.groups.some(g => g.why) ? [`Không kiểm tra: ${design.groups.filter(g => g.why).map(g => `${g.name} (${g.frames.length} thanh) – ${g.why.toLowerCase()}`).join('; ')}.`] : []),
     ...(noMy.length ? [`Bỏ qua My và V3 theo lựa chọn của người dùng ở các nhóm: ${noMy.join(', ')}. Chỉ hợp lệ khi có hệ giằng dọc chịu toàn bộ lực dọc nhà.`] : []),
-    'Không thuộc phạm vi: liên kết hàn/bu lông, bản đế, bu lông neo, móng, cầu trục, mỏi, động đất, xoắn kiềm chế, hiệu ứng P–Δ, thanh rỗng và thép thành mỏng tạo hình nguội.',
+    'Không thuộc phạm vi: liên kết (liên kết bu lông có thuyết minh riêng ở tab Liên kết bu lông), bản đế, bu lông neo, móng, cầu trục, mỏi, động đất, xoắn kiềm chế, hiệu ứng P–Δ, thanh rỗng và thép thành mỏng tạo hình nguội.',
   ];
 }
 // bảng thông tin bổ sung: [nội dung, giá trị, tình trạng]
