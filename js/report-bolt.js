@@ -4,6 +4,8 @@ import { num } from './calc.js';
 
 // R: cấu hình KIT của bolt.js (liên kết bu lông) hoặc base.js (chân cột – bu lông neo)
 const done = (S, R) => S[R.key].map((j, i) => ({ j, i })).filter(({ j }) => j.on && j.res?.length && j.B);
+const onAll = (S, R) => S[R.key].map((j, i) => ({ j, i })).filter(({ j }) => j.on);
+const limT = q => typeof q.lim === 'number' ? `${q.op} ${num(q.lim, 1)}` : `${q.op} ${q.lim}`, valT = q => typeof q.v === 'number' ? num(q.v, 0) : String(q.v);
 const info0 = S => [['Công trình', S.info.project], ['Hạng mục', S.info.item], ['Địa điểm', S.info.place], ['Người tính', S.info.engineer], ['Người kiểm tra', S.info.checker], ['Ngày', S.info.date], ['Tệp mô hình', `${S.info.file} (ETABS ${S.model.version})`]];
 const forceCols = (j, r) => [r.F.P, j.sol.vsel === 'V3' ? Math.abs(r.F.V3) : j.sol.vsel === 'V23' ? Math.hypot(r.F.V2, r.F.V3) : Math.abs(r.F.V2), j.sol.msel === 'none' ? 0 : Math.abs(j.sol.msel === 'M2' ? r.F.M2 : r.F.M3)];
 const combosUsed = S => S.combos.filter(c => c.use === 'uls').map(c => c.name).join(', ');
@@ -22,13 +24,14 @@ export async function buildBoltXlsx(S, ExcelJS, R = KIT) {
   const line = (ws, a, fmt = []) => { const r = ws.addRow(a); a.forEach((v, i) => { const c = font(r.getCell(i + 1)); c.border = box; c.alignment = { wrapText: true, vertical: 'middle', horizontal: typeof v === 'number' || v?.formula ? 'right' : 'left' }; if (fmt[i]) c.numFmt = fmt[i]; }); return r; };
   const para = (ws, t, n, o = {}) => { const r = ws.addRow([t]); ws.mergeCells(r.number, 1, r.number, n); const c = font(r.getCell(1), o); c.alignment = { wrapText: true, vertical: 'top' }; const w = ws.columns.slice(0, n).reduce((s, q) => s + q.width, 0); r.height = 15.5 * Math.max(1, Math.ceil(t.length * 1.05 / w)); };
   const status = (ws, c, ref) => { c.alignment = { horizontal: 'center', vertical: 'middle' }; ws.addConditionalFormatting({ ref: c.address, rules: [{ type: 'expression', priority: 1, formulae: [`${ref}>1`], style: { font: { color: { argb: BAD }, bold: true } } }, { type: 'expression', priority: 2, formulae: [`${ref}<=1`], style: { font: { color: { argb: OKC }, bold: true } } }] }); };
+  const verdict = (ws, c) => { c.alignment = { horizontal: 'center', vertical: 'middle' }; ws.addConditionalFormatting({ ref: c.address, rules: [{ type: 'expression', priority: 1, formulae: [`${c.address}="ĐẠT"`], style: { font: { color: { argb: OKC }, bold: true } } }, { type: 'expression', priority: 2, formulae: [`${c.address}<>"ĐẠT"`], style: { font: { color: { argb: BAD }, bold: true } } }] }); };
   const nf = v => { const a = Math.abs(v); return a >= 1e6 ? '0.000E+00' : a >= 1000 ? '#,##0' : a >= 100 ? '0.0' : Number.isInteger(v) ? '0' : '0.000'; };
 
   const w1 = sheet('Thong tin', [34, 80]); title(w1, `THUYẾT MINH TÍNH TOÁN ${R.doc}`, 2);
   for (const [a, b] of info0(S)) { const r = line(w1, [a, b ?? '']); r.getCell(1).font = { name: FN, size: 11, bold: true }; }
   w1.addRow([]); sub(w1, 'Cơ sở tính toán, giả thiết và phạm vi', 2); for (const t of R.basis()) para(w1, '– ' + t, 2);
   para(w1, `– Tổ hợp "Chịu lực" đã xét: ${combosUsed(S)}. Hệ số tầm quan trọng γn = ${num(S.x.gn, 2)}.`, 2);
-  const mc = R.mate ? 1 : 0, NC = 10 + mc, w2 = sheet('Tong hop', [7, 24, 26, ...(mc ? [22] : []), 8, 34, 26, 14, 9, 11, 12], true);
+  const mc = R.mate ? 1 : 0, NC = 11 + mc, w2 = sheet('Tong hop', [7, 24, 26, ...(mc ? [22] : []), 8, 34, 26, 14, 9, 11, 30, 14], true);
   const links = [];
   for (const { j, i } of done(S, R)) {
     const N = 6, id = R.code + (i + 1), ws = sheet(`${id} ${j.name}`, [50, 10, 44, 14, 9, 20]); title(ws, `${id}. ${R.name(j).toUpperCase()}`, N);
@@ -47,14 +50,23 @@ export async function buildBoltXlsx(S, ExcelJS, R = KIT) {
     const rk = line(ws, ['Hệ số sử dụng lớn nhất', 'K', 'max(Ki)', { formula: `MAX(${kc.join(',')})`, result: c.K }, '', '']); rk.getCell(4).numFmt = '0.000'; rk.font = { name: FN, size: 11, bold: true };
     const rl = line(ws, ['Kết luận về cường độ', '', '', { formula: `IF(D${rk.number}<=1,"ĐẠT","KHÔNG ĐẠT")`, result: c.K <= 1 ? 'ĐẠT' : 'KHÔNG ĐẠT' }, '', '']); status(ws, rl.getCell(4), `D${rk.number}`);
     ws.addRow([]); sub(ws, R.det, N); head(ws, ['Yêu cầu', 'Thực tế (mm)', 'Giới hạn', 'Điều khoản', '', 'Kết luận']);
-    for (const q of j.det) { const r = line(ws, [q.t, q.v, `${q.op} ${num(q.lim, 1)} mm`, q.r, '', q.ok ? 'Đạt' : 'Không đạt'], [, '0']); r.getCell(6).font = { name: FN, size: 11, bold: true, color: { argb: q.ok ? OKC : BAD } }; }
+    let d0 = 0, d1 = 0; for (const q of j.det) { const r = line(ws, [q.t, q.v, limT(q), q.r, '', q.ok ? 'Đạt' : 'Không đạt'], [, '0']); d0 ||= r.number; d1 = r.number; r.getCell(6).font = { name: FN, size: 11, bold: true, color: { argb: q.ok ? OKC : BAD } }; }
+    const [, , note] = R.status(j), rn = line(ws, ['Ghi chú: ngoài phạm vi sơ đồ, thiếu nội lực', '', '', note, '', '']); ws.mergeCells(rn.number, 4, rn.number, 6); if (note) rn.getCell(4).font = { name: FN, size: 11, color: { argb: BAD } }; rn.height = 15.5 * Math.max(1, Math.ceil(note.length / 70));
+    const ok0 = R.status(j)[1], rg = line(ws, ['Kết luận chung (cường độ, cấu tạo, phạm vi)', '', '', { formula: `IF(LEN(D${rn.number})>0,"CHƯA KẾT LUẬN",IF(AND(D${rk.number}<=1,COUNTIF(F${d0}:F${d1},"Không đạt")=0),"ĐẠT","KHÔNG ĐẠT"))`, result: note ? 'CHƯA KẾT LUẬN' : ok0 ? 'ĐẠT' : 'KHÔNG ĐẠT' }, '', '']); rg.font = { name: FN, size: 11, bold: true }; verdict(ws, rg.getCell(4));
     ws.addRow([]); sub(ws, 'Kết quả tại các vị trí (tổ hợp bất lợi nhất của từng vị trí)', N); head(ws, ['Vị trí', 'N (kN)', 'Tổ hợp', 'V (kN)', 'M (kN·m)', 'K']);
     for (const q of j.res) { const [n, v, m] = forceCols(j, q), r = line(ws, [q.e.label, n, q.combo, v, m, q.K], [, '0.00', , '0.00', '0.00', '0.000']); r.getCell(6).font = { name: FN, size: 11, bold: true, color: { argb: q.K <= 1 ? OKC : BAD } }; }
     links.push({ j, i, ref: `'${ws.name}'!$D$${rk.number}` });
   }
-  title(w2, `TỔNG HỢP KIỂM TRA ${R.doc}`, NC); head(w2, ['Nhóm', R.kindHead, 'Tiết diện', ...(mc ? ['Nối vào'] : []), 'Số vị trí', 'Giải pháp', 'Vị trí bất lợi', 'Tổ hợp', 'K', 'Cấu tạo', 'Kết luận']);
+  for (const { j, i } of onAll(S, R)) if (!links.some(q => q.j === j)) links.push({ j, i, ref: null });
+  links.sort((a, b) => a.i - b.i);
+  title(w2, `TỔNG HỢP KIỂM TRA ${R.doc}`, NC); head(w2, ['Nhóm', R.kindHead, 'Tiết diện', ...(mc ? ['Nối vào'] : []), 'Số vị trí', 'Giải pháp', 'Vị trí bất lợi', 'Tổ hợp', 'K', 'Cấu tạo', 'Ghi chú', 'Kết luận']);
   const kL = String.fromCharCode(64 + 8 + mc);
-  for (const { j, i, ref } of links) { const r = line(w2, [R.code + (i + 1), R.kind(j), j.name, ...(mc ? [R.mate(j)] : []), j.ends.length, R.text(j.sol), j.res[0].e.label, j.res[0].combo, { formula: ref, result: j.K }, j.detOk ? 'Đạt' : 'Không đạt', null], { [7 + mc]: '0.00' }); const rc = r.getCell(NC); rc.value = { formula: `IF(${kL}${r.number}<=1,"ĐẠT","KHÔNG ĐẠT")`, result: j.K <= 1 ? 'ĐẠT' : 'KHÔNG ĐẠT' }; rc.border = box; status(w2, rc, `${kL}${r.number}`); r.getCell(NC - 1).font = { name: FN, size: 11, bold: true, color: { argb: j.detOk ? OKC : BAD } }; }
+  const jL = String.fromCharCode(64 + 9 + mc), nL = String.fromCharCode(64 + 10 + mc);
+  for (const { j, i, ref } of links) {
+    const [st0, ok0, note] = R.status(j), r0 = j.res?.[0], r = line(w2, [R.code + (i + 1), R.kind(j), j.name, ...(mc ? [R.mate(j)] : []), j.ends.length, R.text(j.sol), r0?.e.label ?? '', r0?.combo ?? '', ref ? { formula: ref, result: j.K } : '—', j.det ? (j.detOk ? 'Đạt' : 'Không đạt') : '', note, null], { [7 + mc]: '0.00' }), rc = r.getCell(NC);
+    rc.value = ref ? { formula: `IF(LEN(${nL}${r.number})>0,"CHƯA KẾT LUẬN",IF(AND(${kL}${r.number}<=1,${jL}${r.number}="Đạt"),"ĐẠT","KHÔNG ĐẠT"))`, result: note ? 'CHƯA KẾT LUẬN' : ok0 ? 'ĐẠT' : 'KHÔNG ĐẠT' } : st0.toUpperCase(); rc.border = box; verdict(w2, rc);
+    r.getCell(NC - 2).font = { name: FN, size: 11, bold: true, color: { argb: j.detOk ? OKC : BAD } }; if (note) r.getCell(NC - 1).font = { name: FN, size: 10, color: { argb: BAD } };
+  }
   const off = S[R.key].filter(j => !j.on); if (off.length) { w2.addRow([]); para(w2, `Không kiểm tra theo lựa chọn của người dùng: ${off.map(j => `${R.name(j)} (${j.ends.length} vị trí)`).join('; ')}.`, NC); }
   w2.views = [{ state: 'frozen', ySplit: 3, showGridLines: false }]; w2.pageSetup.printTitlesRow = '3:3';
   return wb.xlsx.writeBuffer();
@@ -76,11 +88,11 @@ export function buildBoltPdf(S, jsPDF, fonts, R = KIT) {
   d.setFont('OS', 'normal').setFontSize(12).setTextColor(70, 84, 94).text('Kiểm tra theo TCVN 5575:2024, nội lực từ ETABS', L + 4, 94); y = 115;
   table({ body: info0(S).map(r => [r[0], r[1] || '']), theme: 'plain', styles: { ...st, fontSize: 11, cellPadding: 2.2, lineWidth: 0 }, margin: { left: L + 2 }, columnStyles: { 0: { cellWidth: 42, textColor: [90, 104, 114] }, 1: { fontStyle: 'bold' } } });
   d.addPage(); const tocPage = d.getNumberOfPages(); d.addPage(); y = 22;
-  const D = done(S, R), mc = !!R.mate;
+  const D = done(S, R), A0 = onAll(S, R), mc = !!R.mate;
   H('1. Cơ sở tính toán'); R.basis().forEach(t => P(t)); P(`Tổ hợp "Chịu lực" đã xét: ${combosUsed(S)}. Hệ số tầm quan trọng γn = ${num(S.x.gn, 2)}.`);
   H('2. Tổng hợp kết quả');
-  const nb = D.filter(({ j }) => j.K > 1 || !j.detOk).length; P(`Đã kiểm tra ${D.length} ${R.unit}, ${D.reduce((a, { j }) => a + j.ends.length, 0)} vị trí: ${D.length - nb} nhóm đạt, ${nb} nhóm không đạt về cường độ hoặc cấu tạo.`, { plain: true });
-  const kc = 6 + mc; table({ head: [['Nhóm', R.kindHead, 'Tiết diện', ...(mc ? ['Nối vào'] : []), 'Số vị trí', 'Giải pháp', 'Tổ hợp', 'K', 'Cấu tạo']], body: D.map(({ j, i }) => [R.code + (i + 1), R.kind(j), j.name, ...(mc ? [R.mate(j)] : []), j.ends.length, R.text(j.sol), j.res[0].combo, num(j.K, 2), j.detOk ? 'Đạt' : 'Không đạt']), styles: { ...st, fontSize: 7.6 }, columnStyles: { [kc - 3]: { halign: 'right' }, [kc]: { halign: 'right' } }, didParseCell: c => { if (c.section !== 'body') return; if (c.column.index === kc) col(c, +String(c.cell.raw).replace(',', '.') <= 1); if (c.column.index === kc + 1) col(c, c.cell.raw === 'Đạt'); } });
+  const nb = A0.filter(({ j }) => !R.status(j)[1]).length; P(`Đã kiểm tra ${A0.length} ${R.unit}, ${A0.reduce((a, { j }) => a + j.ends.length, 0)} vị trí: ${A0.length - nb} nhóm đạt, ${nb} nhóm không đạt hoặc chưa kết luận được (ngoài phạm vi sơ đồ, thiếu nội lực).`, { plain: true });
+  const kc = 6 + mc; table({ head: [['Nhóm', R.kindHead, 'Tiết diện', ...(mc ? ['Nối vào'] : []), 'Số vị trí', 'Giải pháp', 'Tổ hợp', 'K', 'Cấu tạo', 'Kết luận']], body: A0.map(({ j, i }) => [R.code + (i + 1), R.kind(j), j.name, ...(mc ? [R.mate(j)] : []), j.ends.length, R.text(j.sol), j.res?.[0]?.combo ?? '', j.K === null ? '—' : num(j.K, 2), j.det ? (j.detOk ? 'Đạt' : 'Không đạt') : '', R.status(j)[0]]), styles: { ...st, fontSize: 7.6 }, columnStyles: { [kc - 3]: { halign: 'right' }, [kc]: { halign: 'right' } }, didParseCell: c => { if (c.section !== 'body') return; if (c.column.index === kc) col(c, +String(c.cell.raw).replace(',', '.') <= 1); if (c.column.index === kc + 1 || c.column.index === kc + 2) col(c, c.cell.raw === 'Đạt'); } });
   const off = S[R.key].filter(j => !j.on); if (off.length) P(`Không kiểm tra theo lựa chọn của người dùng: ${off.map(j => `${R.name(j)} (${j.ends.length} vị trí)`).join('; ')}.`);
   H('3. Tính toán chi tiết');
   const cs = { 0: { cellWidth: 56 }, 1: { cellWidth: 14 }, 2: { cellWidth: 46 }, 3: { cellWidth: 20, halign: 'right' }, 4: { cellWidth: 13 }, 5: { cellWidth: 26 } };
@@ -90,12 +102,14 @@ export function buildBoltPdf(S, jsPDF, fonts, R = KIT) {
     P(R.head(j), { bold: true });
     P(`${j.ends.length} vị trí: ${j.ends.slice(0, 30).map(e => e.label).join('; ')}${j.ends.length > 30 ? '…' : ''}.`);
     P(`Trình bày tại vị trí bất lợi nhất: ${r0.e.label}, tổ hợp ${r0.combo}.`);
+    const [st0, ok0, note] = R.status(j); P(`Kết luận chung: ${st0}${note ? '. ' + note : ''}.`, { bold: true, color: ok0 ? OK : BD });
+    if (r0.warn?.length) P(r0.warn.join(' '), { color: BD });
     let h = ''; const body = [];
     for (const q of [...j.B.L, ...c.L]) { if (q.h !== h) body.push([{ content: h = q.h, colSpan: 6, styles: { fontStyle: 'bold', fillColor: [233, 238, 241], textColor: NV } }]); body.push([q.d, q.s, q.t, typeof q.v === 'number' ? num(q.v) : q.v, q.u, q.r]); }
     body.push([{ content: `K = ${num(c.K)} ${c.K <= 1 ? '≤' : '>'} 1: ${c.K <= 1 ? 'ĐẠT' : 'KHÔNG ĐẠT'}`, colSpan: 6, styles: { fontStyle: 'bold', halign: 'right', textColor: c.K <= 1 ? OK : BD } }]);
     table({ head: [['Đại lượng', 'Ký hiệu', 'Công thức', 'Giá trị', 'Đơn vị', 'Điều khoản']], body, columnStyles: cs, styles: { ...st, fontSize: 8 } });
     H(R.det, 2);
-    table({ head: [['Yêu cầu', 'Thực tế (mm)', 'Giới hạn (mm)', 'Điều khoản', 'Kết luận']], body: j.det.map(q => [q.t, num(q.v, 0), `${q.op} ${num(q.lim, 1)}`, q.r, q.ok ? 'Đạt' : 'Không đạt']), styles: { ...st, fontSize: 8 }, columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } }, didParseCell: c2 => { if (c2.section === 'body' && c2.column.index === 4) col(c2, c2.cell.raw === 'Đạt'); } });
+    table({ head: [['Yêu cầu', 'Thực tế (mm)', 'Giới hạn (mm)', 'Điều khoản', 'Kết luận']], body: j.det.map(q => [q.t, valT(q), limT(q), q.r, q.ok ? 'Đạt' : 'Không đạt']), styles: { ...st, fontSize: 8 }, columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } }, didParseCell: c2 => { if (c2.section === 'body' && c2.column.index === 4) col(c2, c2.cell.raw === 'Đạt'); } });
     if (j.res.length > 1) { H('Kết quả tại các vị trí', 2); table({ head: [['Vị trí', 'Tổ hợp', 'N (kN)', 'V (kN)', 'M (kN·m)', 'K']], body: j.res.map(q => { const [n, v, m] = forceCols(j, q); return [q.e.label, q.combo, num(n, 2), num(v, 2), num(m, 2), num(q.K, 2)]; }), styles: { ...st, fontSize: 7.6 }, columnStyles: { 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } }, didParseCell: c2 => { if (c2.section === 'body' && c2.column.index === 5) col(c2, +String(c2.cell.raw).replace(',', '.') <= 1); } }); }
   });
   d.setPage(tocPage); d.setFont('OS', 'bold').setFontSize(13).setTextColor(...NV).text('Mục lục', L, 22); let ty = 32; d.setFontSize(10).setTextColor(25, 32, 38);

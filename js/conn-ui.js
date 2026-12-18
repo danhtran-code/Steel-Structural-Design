@@ -12,21 +12,23 @@ export function mountConn(C, R) {
   const p = R.p, $ = s => document.querySelector(s.replace(/#@/g, '#' + p)), fo = p + 'f';
   let sel = null, selE = 0; const open = new Set([fo]);
   const S = () => C.S(), all = () => S()[R.key], getF = () => forceGetter(S().res, S().x);
-  const grade0 = j => { const s = S(), g = s.groups.find(q => q.frames.includes(j.ends[0].k)); return [s.x.grade, g?.p.grade].find(n => GRADES.some(q => q.name === n)) || 'SS400'; };
+  // mặc định từ nhóm cấu kiện: mác thép; γm khi mác trùng; γc của cấu kiện mục 1, 2 Bảng 1 (Chú thích 4)
+  const defs = j => { const s = S(), g = s.groups.find(q => q.frames.includes(j.ends[0].k)), grade = [s.x.grade, g?.p.grade].find(n => GRADES.some(q => q.name === n)) || 'SS400';
+    return [grade, [0.95, 0.9, 0.87].includes(g?.p.gc) ? g.p.gc : 1, g && g.p.grade === grade && g.p.gm !== GRADES.find(q => q.name === grade).gm ? g.p.gm : null]; };
   const run1 = j => { if (j.on) R.run(j, getF(), S().combos, S().x.gn); else { j.res = []; j.K = null; } };
   // gọi khi mở tệp mới
   function init() {
     const s = S(), f = getF(); s[R.key] = R.find(s.model, s.topo, s.groups); sel = s[R.key].length ? 0 : null; selE = 0;
-    for (const j of s[R.key]) { j.sol = R.propose(j, jointForces(j, f, s.combos, s.x.gn), grade0(j)); j.auto = true; }
+    for (const j of s[R.key]) { j.sol = R.propose(j, jointForces(j, f, s.combos, s.x.gn), ...defs(j)); j.auto = true; }
     rerun();
   }
   // gọi khi tổ hợp, γn hoặc giải pháp thay đổi
   function rerun() { if (!all()) return; for (const j of all()) run1(j); list(); editor(); }
   function list() {
-    const J = all(), on = J.filter(j => j.on), bad = on.filter(j => j.K > 1 || j.detOk === false || j.err);
+    const J = all(), on = J.filter(j => j.on), bad = on.filter(j => !R.status(j)[1]);
     $('#@N').innerHTML = J.length ? `<b>${J.length}</b> ${R.unit}, ${J.reduce((a, j) => a + j.ends.length, 0)} vị trí. Đang kiểm tra ${on.length} nhóm: <span class="ok">${on.length - bad.length} đạt</span>, <span class="bad">${bad.length} không đạt</span>.` : R.none;
     $('#@X').disabled = $('#@P').disabled = !on.some(j => j.res?.length);
-    $('#@T').innerHTML = `<thead><tr><th>Kiểm tra</th><th>${R.kindHead}</th><th>Tiết diện</th>${R.mate ? '<th>Nối vào</th>' : ''}<th class="n">Vị trí</th><th>Giải pháp</th><th>Tổ hợp bất lợi</th><th class="n">K max</th><th>Cấu tạo</th></tr></thead><tbody>` + J.map((j, i) => `<tr class="pick${sel === i ? ' sel' : ''}" data-j="${i}" tabindex="0"><td><input type="checkbox" data-on="${i}"${j.on ? ' checked' : ''} aria-label="Kiểm tra nhóm ${i + 1}"></td><td>${esc(R.kind(j))}</td><td>${esc(j.name)}${j.geo.shape === 'I' ? ` <span class="ref">h = ${Math.round(j.geo.h)}</span>` : ''}</td>${R.mate ? `<td>${esc(R.mate(j))}${j.mt && j.kind !== 'brace' ? ` <span class="ref">t = ${String(+j.mt.toFixed(1)).replace('.', ',')}</span>` : ''}</td>` : ''}<td class="n">${j.ends.length}</td><td>${j.on ? esc(R.text(j.sol)) + (j.auto ? ' <span class="ref">(đề xuất)</span>' : '') : '<span class="ref">không kiểm tra</span>'}</td><td>${esc(j.res?.[0]?.combo ?? '')}</td><td class="n">${j.on ? (j.err ? '<span class="bad">lỗi</span>' : K(j.K)) : ''}</td><td>${j.on && j.det ? (j.detOk ? '<span class="ok">Đạt</span>' : '<span class="bad">Không đạt</span>') : ''}</td></tr>`).join('') + '</tbody>';
+    $('#@T').innerHTML = `<thead><tr><th>Kiểm tra</th><th>${R.kindHead}</th><th>Tiết diện</th>${R.mate ? '<th>Nối vào</th>' : ''}<th class="n">Vị trí</th><th>Giải pháp</th><th>Tổ hợp bất lợi</th><th class="n">K max</th><th>Cấu tạo</th><th>Kết luận</th></tr></thead><tbody>` + J.map((j, i) => `<tr class="pick${sel === i ? ' sel' : ''}" data-j="${i}" tabindex="0"><td><input type="checkbox" data-on="${i}"${j.on ? ' checked' : ''} aria-label="Kiểm tra nhóm ${i + 1}"></td><td>${esc(R.kind(j))}</td><td>${esc(j.name)}${j.geo.shape === 'I' ? ` <span class="ref">h = ${Math.round(j.geo.h)}</span>` : ''}</td>${R.mate ? `<td>${esc(R.mate(j))}${j.mt && j.kind !== 'brace' ? ` <span class="ref">t = ${String(+j.mt.toFixed(1)).replace('.', ',')}</span>` : ''}</td>` : ''}<td class="n">${j.ends.length}</td><td>${j.on ? esc(R.text(j.sol)) + (j.auto ? ' <span class="ref">(đề xuất)</span>' : '') : '<span class="ref">không kiểm tra</span>'}</td><td>${esc(j.res?.[0]?.combo ?? '')}</td><td class="n">${j.on ? (j.err ? '<span class="bad">lỗi</span>' : K(j.K)) : ''}</td><td>${j.on && j.det ? (j.detOk ? '<span class="ok">Đạt</span>' : '<span class="bad">Không đạt</span>') : ''}</td><td>${j.on ? (([t, ok]) => `<span class="${ok ? 'ok' : 'bad'}">${esc(t)}</span>`)(R.status(j)) : ''}</td></tr>`).join('') + '</tbody>';
   }
   const fieldHtml = (j, [k, t, type, opts, when, h]) => {
     if (!when(j.sol)) return ''; const v = j.sol[k], id = `${fo}-${k}`;
@@ -48,10 +50,10 @@ export function mountConn(C, R) {
       <details class="hlp" data-o="${fo}"${open.has(fo) ? ' open' : ''}><summary>Giải pháp: ${esc(R.text(j.sol))}</summary><div class="form jform">${R.FIELDS.map(f => fieldHtml(j, f)).join('')}</div></details>
       ${j.err ? `<p class="bad">${esc(j.err)}</p>` : ''}
       ${j.on && j.res?.length ? `<div class="cols"><div class="tblw list"><table><thead><tr><th>Vị trí</th><th>Tổ hợp</th><th class="n">K</th></tr></thead><tbody>${j.res.map((q, i) => `<tr class="pick${q === r ? ' sel' : ''}" data-e="${i}" tabindex="0"><td>${esc(q.e.label)}</td><td>${esc(q.combo)}</td><td class="n">${K(q.K)}</td></tr>`).join('')}</tbody></table></div>
-      <div><h3>Diễn giải tại ${esc(r.e.label)}, tổ hợp ${esc(r.combo)}</h3>${r.warn?.length ? `<p class="bad">${esc(r.warn.join(' '))}</p>` : ''}
-      ${stepTable([...j.B.L, ...c.L])}<p><b>K = ${num(c.K)} ${c.K <= 1 ? '≤ 1: đạt' : '> 1: không đạt'}</b></p>
-      <h3>${R.det}</h3><div class="tblw"><table><thead><tr><th>Yêu cầu</th><th class="n">Thực tế (mm)</th><th class="n">Giới hạn (mm)</th><th>Điều khoản</th><th>Kết luận</th></tr></thead><tbody>${j.det.map(q => `<tr><td>${esc(q.t)}</td><td class="n">${num(q.v, 0)}</td><td class="n">${q.op} ${num(q.lim, 1)}</td><td>${q.r}</td><td>${q.ok ? '<span class="ok">Đạt</span>' : '<span class="bad">Không đạt</span>'}</td></tr>`).join('')}</tbody></table></div>
-      ${j.missing ? `<p class="note">${j.missing} vị trí không có nội lực trong bảng ETABS với các tổ hợp đang chọn.</p>` : ''}</div></div>` : j.on && !j.err ? '<p class="note">Không có nội lực ETABS cho các vị trí này với tổ hợp đang chọn.</p>' : ''}`;
+      <div><h3>Diễn giải tại ${esc(r.e.label)}, tổ hợp ${esc(r.combo)}</h3>${r.out ? `<p class="bad"><b>Ngoài phạm vi sơ đồ tính.</b> ${esc(r.out)}</p>` : ''}${r.warn?.length ? `<p class="bad">${esc(r.warn.join(' '))}</p>` : ''}
+      ${stepTable([...j.B.L, ...c.L])}<p><b>K = ${num(c.K)} ${c.K <= 1 ? '≤ 1: đạt' : '> 1: không đạt'}</b>. Kết luận của nhóm: <b>${esc(R.status(j)[0])}</b></p>
+      <h3>${R.det}</h3><div class="tblw"><table><thead><tr><th>Yêu cầu</th><th class="n">Thực tế (mm)</th><th class="n">Giới hạn (mm)</th><th>Điều khoản</th><th>Kết luận</th></tr></thead><tbody>${j.det.map(q => `<tr><td>${esc(q.t)}</td><td class="n">${typeof q.v === 'number' ? num(q.v, 0) : esc(q.v)}</td><td class="n">${q.op} ${typeof q.lim === 'number' ? num(q.lim, 1) : esc(q.lim)}</td><td>${q.r}</td><td>${q.ok ? '<span class="ok">Đạt</span>' : '<span class="bad">Không đạt</span>'}</td></tr>`).join('')}</tbody></table></div>
+      ${j.missing ? `<p class="bad">Thiếu nội lực ETABS ở ${j.missing} cặp vị trí – tổ hợp "Chịu lực", nhóm chưa kết luận được: ${esc(j.miss.slice(0, 10).join('; '))}${j.missing > 10 ? '…' : ''}</p>` : ''}</div></div>` : j.on && !j.err ? '<p class="note">Không có nội lực ETABS cho các vị trí này với tổ hợp đang chọn.</p>' : ''}`;
   }
   // ---- sự kiện
   const pick = e => { if (e.target.dataset.on !== undefined) return; const t = e.target.closest('tr.pick'); if (!t) return; if (t.dataset.j !== undefined) { sel = +t.dataset.j; selE = 0; list(); } else selE = +t.dataset.e; const sc = $('#@E .list')?.scrollTop; editor(); if (sc && t.dataset.e !== undefined && $('#@E .list')) $('#@E .list').scrollTop = sc; };
@@ -60,7 +62,7 @@ export function mountConn(C, R) {
   $('#@T').addEventListener('change', e => { const i = e.target.dataset.on; if (i === undefined) return; const j = all()[i]; j.on = e.target.checked; sel = +i; run1(j); list(); editor(); });
   $('#@E').addEventListener('click', e => {
     const j = all()[sel], a = e.target.dataset.a; if (!j || !a) return;
-    if (a === 'prop') { j.sol = R.propose(j, jointForces(j, getF(), S().combos, S().x.gn), j.sol.grade, j.sol.gc); j.auto = true; }
+    if (a === 'prop') { j.sol = R.propose(j, jointForces(j, getF(), S().combos, S().x.gn), j.sol.grade, j.sol.gc, j.sol.gm); j.auto = true; }
     else if (a === 'lay') { j.sol = R.relay(j); j.auto = false; }
     else if (a === 'hi') return C.show([...new Set(j.ends.map(q => q.k))]);
     run1(j); list(); editor();

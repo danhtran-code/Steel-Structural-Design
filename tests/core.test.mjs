@@ -128,3 +128,35 @@ test('chân cột trên tệp XML trong ref/: chỉ lấy đầu dưới cột t
     for (const j of J) { for (const e of j.ends) { const f = m.frames[e.k]; assert.equal(f.kind, 'column'); assert.ok(m.joints[f.i - 1].fix); }
       j.sol = A.proposeBase(j, B.jointForces(j, F, c, x.gn), 'SS400'); A.runBase(j, F, c, x.gn); assert.ok(j.K !== null && j.K <= 1 && j.detOk, `${A.baseName(j)}: K = ${j.K}`); } }
 });
+
+// ---- góp ý GEM, COD về liên kết bu lông (18/12/2026)
+test('liên kết bu lông: các ca biên theo góp ý GEM, COD', async () => {
+  const B = await import('../js/bolt.js'), base = B.baseSol({ kind: 'brace', geo: {} }, 'SS400'), Z = { P: 0, V2: 0, V3: 0, M2: 0, M3: 0 };
+  const fr = { type: 'slip', cls: '8.8', d: 20, a: 45, c: 35, st: 10, tout: 10 }, ep = { ...fr, type: 'ep', ys: [300, 210], sym: false, vsel: 'V2', msel: 'M3' };
+  const run = (s, F) => { const b = B.steps({ ...base, ...s }); return { b, r: B.check(b, { ...Z, ...F }), det: B.detailing(b).filter(q => !q.ok).map(q => q.t) }; };
+  assert.ok(run({ nc: 1, msel: 'M3' }, { M3: 10 }).r.out, 'BL-01 một bu lông chịu mô men');
+  const j = { sol: base, ends: [{ k: 0, end: 'I', label: 'A' }, { k: 1, end: 'I', label: 'B' }] };
+  B.runJoint(j, (k, c) => k === 0 && c.name === 'A' ? [{ x: [0], s: [20, 0, 0, 0, 0, 0] }] : null, ['A', 'B'].map(name => ({ name, use: 'uls' })));
+  assert.deepEqual(B.statusOf(j).slice(0, 2), ['Thiếu nội lực', false]); assert.equal(j.missing, 3);
+  assert.ok(run({ ...fr, cls: '5.6' }, { P: 10 }).det.some(t => /Cấp độ bền/.test(t)), 'BL-03, A4 cấp 5.6');
+  assert.equal(run({ ...fr, dyn: true, dl: 2 }, { P: 10 }).b.V.gh, 1.7);
+  const fep = { ...ep, type: 'epf', sym: true, ys: [300] }, { V } = B.steps({ ...base, ...fep });
+  assert.ok(run(fep, { M3: V.Pb * V.m * 300 / 1000, V2: V.Qbh * V.n * 0.0005 }).r.K > 1, 'BL-04 Nt = Pb');
+  assert.ok(!run(ep, { M3: 30 }).r.out); assert.ok(run(ep, { M3: -30 }).r.out, 'BL-05 mô men đổi chiều');
+  assert.ok(run(ep, { V3: 100, M2: 30 }).r.out, 'BL-05, A5 M2 ngoài phương');
+  const m23 = run({ ...ep, sym: true, msel: 'M23', vsel: 'V23' }, { M3: 20, M2: 10 }), m3 = run({ ...ep, sym: true }, { M3: 20 }); assert.ok(!m23.r.out && m23.r.K > m3.r.K);
+  assert.throws(() => B.steps({ ...base, bp: 18, tp: 8, n2: 1 }), /An ≤ 0/, 'BL-06');
+  assert.ok(run({ ...fr, dl: 0 }, { P: 10 }).det.some(t => /Cấp chính xác B/.test(t)), 'BL-07, B2');
+  const l8 = run({ nc: 1, nr: 6, py: 80, d: 20, a: 45, c: 35, fdir: 'y' }, { V2: 200 }).b.V; assert.equal(l8.Lj, 400); near(l8.beta, 1 - 0.005 * (20 - 16));
+  // A7: fy > 440 dùng fud/1,3; lực nén cũng kiểm tra
+  const s7 = { nc: 2, px: 60, bp: 100, tp: 10, n2: 1 }; near(run({ ...s7, grade: 'S450' }, { P: 10 }).b.V.fdn, 550 / 1.05 / 1.3); assert.ok(run(s7, { P: -100 }).r.L.find(q => q.k === 'K4').v > 0);
+  // A1: L75×6, 2 M16, công thức (5): N5 = 756·363,6·0,590/1,3 = 124,8 kN
+  const a1 = run({ type: 'shear', cls: '5.6', d: 16, dl: 2, nc: 2, nr: 1, px: 60, a: 40, c: 37.5, st: 6, tout: 6, bp: 144, tp: 6, n2: 1, lb: 75, edge: 'roll' }, { P: 124.8 }).r.L; near(a1.find(q => q.k === 'K5').v, 1, 2e-3);
+  // A2: bố trí đối xứng, hàng trong không chồng lên nửa đối xứng
+  const lj = { kind: 'bc', geo: { shape: 'I', h: 400, bf: 200, tf: 12, tw: 8 }, mt: 12 }, s2 = B.layout({ ...B.baseSol(lj, 'SS400'), _rows: 4 }, lj);
+  assert.ok(Math.min(...s2.ys) * 2 - s2.hf >= 2.5 * 22); assert.ok(B.detailing(B.steps({ ...s2, ys: [429, 347, 277, 207] })).some(q => !q.ok && /đối xứng/.test(q.t)));
+  // B3: ma sát cho mép 1,3d; ép mặt cho a = 1,5d khi fy < 540
+  assert.equal(run({ ...fr, a: 30, c: 30 }, { P: 10 }).det.length, 0); assert.ok(!run({ nc: 2, px: 60, a: 33, c: 30 }, { P: 10 }).det.some(t => /mép dọc/.test(t)));
+  // B4: tiết diện hộp, mọi hàng nằm ngoài cánh
+  const bj = { kind: 'cc', geo: { shape: 'BOX', h: 300, bf: 300, tf: 12, tw: 12 } }, sb = B.layout({ ...B.baseSol(bj, 'SS400'), _rows: 2 }, bj); assert.ok(sb.ys.every(y => y > 300));
+});

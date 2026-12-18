@@ -1,7 +1,7 @@
 // Chân cột – bu lông neo theo TCVN 5575:2024: 6.5, 15.10, Phụ lục L, Bảng C.3; bê tông theo TCVN 5574:2018.
 // Nội lực lấy nguyên tại chân cột trong bảng ETABS. Giải pháp do người dùng nhập; ứng dụng đề xuất sẵn.
 // Dòng tính như bolt.js: {k, d, s, t, f, v, u, r, h}; f là công thức Excel với {khoá}.
-import { evalF, endForces } from './bolt.js';
+import { evalF, runJoint, statusOf } from './bolt.js';
 import { GRADES, gradeFy } from './tcvn.js';
 import { dimsAt } from './section.js';
 
@@ -115,9 +115,9 @@ export function findBases(model, topo, groups) {
 export const baseName = j => `${BKINDS[j.kind]}: ${j.name}`;
 
 // ---- đề xuất: bố trí theo tiết diện cột, chọn phương án nhỏ nhất đạt
-export function baseSol(j, grade, gc = 1) {
+export function baseSol(j, grade, gc = 1, gm = null) {
   const fix = j.kind === 'fix', g = j.geo;
-  return { anc: 'L', steel: 'S235', d: 24, nt: 2, msel: fix ? 'M3' : 'none', vsel: 'V23', hc: Math.round(g.h), L: 0, B: 0, tp: 20, ab: 50, sb: 0, conc: 'B20', phib: 1, H: 0, ce: 0, load: 's', vtrans: 'fr', grade, gm: null, gc };
+  return { anc: 'L', steel: 'S235', d: 24, nt: 2, msel: fix ? 'M3' : 'none', vsel: 'V23', hc: Math.round(g.h), L: 0, B: 0, tp: 20, ab: 50, sb: 0, conc: 'B20', phib: 1, H: 0, ce: 0, load: 's', vtrans: 'fr', grade, gm, gc };
 }
 export function baseLayout(s, j) {
   const o = { ...s }, a = ANC[o.anc], d = o.d, g = j.geo, fix = j.kind === 'fix', hc = o.msel === 'M2' ? g.bf : g.h, wc = o.msel === 'M2' ? g.h : g.bf;
@@ -129,21 +129,15 @@ export function baseLayout(s, j) {
   o.ce = c10(Math.max(a[3] * d, d <= 30 ? 100 : d <= 48 ? 150 : 200)); return o;
 }
 export function baseGroupK(s, Fs) { const B = steps(s); let K = 0; for (const F of Fs) K = Math.max(K, check(B, F).K); return { K, ok: detailing(B).every(q => q.ok) }; }
-export function proposeBase(j, Fs, grade, gc = 1) {
+export function proposeBase(j, Fs, grade, gc = 1, gm = null) {
   // ưu tiên: chịu trượt bằng ma sát, bản đế ≤ 40 mm, ít bu lông, đường kính nhỏ. Không phương án nào đạt cả cấu tạo: lấy phương án nhỏ nhất đạt cường độ
-  const b = baseSol(j, grade, gc); let last = null, str = null;
+  const b = baseSol(j, grade, gc, gm); let last = null, str = null;
   for (const vtrans of ['fr', 'key']) for (const tmax of [40, 60]) for (const nt of (j.kind === 'fix' ? [2, 3, 4] : [1, 2])) for (const d of Object.keys(ADIA).map(Number).filter(d => d >= ANC[b.anc][4] && d <= ANC[b.anc][5])) for (const tp of [16, 20, 25, 30, 36, 40, 50, 60].filter(t => t <= tmax)) {
     const s = baseLayout({ ...b, d, nt, tp, vtrans }, j); last = s; const q = baseGroupK(s, Fs); if (q.K <= 1 && q.ok) return s; if (q.K <= 1 && !str) str = s;
   }
   return str || last;
 }
-export function runBase(j, getF, combos, gn = 1) {
-  j.res = []; j.K = null; j.err = ''; j.missing = 0; if (!j.sol) return j;
-  let B; try { B = steps(j.sol); } catch (e) { j.err = e.message; return j; }
-  j.det = detailing(B); j.detOk = j.det.every(q => q.ok); j.B = B;
-  for (const e of j.ends) { const L = endForces(getF, e.k, e.end, combos, gn); if (!L.length) { j.missing++; continue; } let w = null; for (const q of L) { const r = check(B, q.F); if (!w || r.K > w.K) w = { ...q, K: r.K, warn: r.warn }; } j.res.push({ e, ...w }); }
-  j.res.sort((a, b) => b.K - a.K); j.K = j.res.length ? j.res[0].K : null; return j;
-}
+export const runBase = (j, getF, combos, gn = 1) => runJoint(j, getF, combos, gn, { steps, check, detailing });
 
 // ---- ô nhập
 const ALL = () => true;
@@ -162,7 +156,8 @@ export const BFIELDS = [
   ['sb', 'Khoảng cách các bu lông trong một hàng (mm)', 'num', null, s => s.nt > 1, 'Bảng L.1: không nhỏ hơn 6d (chữ L), 8d (bản neo), 5d (thẳng), 8d (đầu côn). L.5.3 cho giảm 2d khi tăng chiều sâu ngàm thêm 5d.'],
   ['hc', 'Chiều cao tiết diện cột theo phương mô men hc (mm)', 'num', null, ALL, 'Dùng để tính phần bản đế nhô ra ngoài mặt cột.'],
   ['grade', 'Thép bản đế', 'sel', GRADES.map(g => [g.name, `${g.name} (fy = ${g.fy[0][1]} MPa)`]), ALL, 'fy theo chiều dày bản; γm theo Bảng 3.'],
-  ['gc', 'Hệ số điều kiện làm việc γc', 'sel', [[1, '1 – thông thường'], [0.95, '0,95'], [0.9, '0,9']], ALL, 'Bảng 1; dùng cho kiểm tra bản đế.'],
+  ['gm', 'Hệ số độ tin cậy về vật liệu γm của thép bản đế', 'sel', [[null, 'Theo Bảng 3 của mác thép đã chọn'], [1.05, '1,05 – thép TCVN'], [1.1, '1,10 – thép nước ngoài'], [1, '1,00 – công trình tạm C1']], ALL, 'Bảng 3.'],
+  ['gc', 'Hệ số điều kiện làm việc γc', 'sel', [[1, '1 – thông thường'], [0.95, '0,95 – cột nhà công cộng, nhà nhiều tầng'], [0.9, '0,9 – cột nhà > 150 m tiết diện I'], [0.87, '0,87 – cột hộp nhà > 150 m'], [1.05, '1,05 – cột nhà công nghiệp một tầng có cầu trục']], ALL, 'Bảng 1, Chú thích 4: lấy theo cột; dùng cho kiểm tra bản đế.'],
   ['conc', 'Cấp độ bền bê tông móng', 'sel', Object.keys(CONC).map(k => [k, `${k} (Rb = ${vn(CONC[k][0])} MPa)`]), ALL, 'TCVN 5574:2018. Dùng cho ép mặt (L.4.7) và chiều sâu ngàm (L.10).'],
   ['phib', 'Hệ số nén cục bộ φb', 'num', null, ALL, 'TCVN 5574:2018: φb = 0,8√(Ab,max/Ab,loc), 1 ≤ φb ≤ 2,5. Lấy 1 là thiên về an toàn.'],
   ['H', 'Chiều sâu ngàm bu lông H (mm)', 'num', null, ALL, 'Bảng L.1 với bê tông B12,5 và thép S235C; cấp khác: H0 = H·m1·m2 (L.10).'],
@@ -184,7 +179,7 @@ export function baseBasis() {
 // ---- cấu hình dùng chung cho giao diện và báo cáo (conn-ui.js, report-bolt.js)
 export const KIT = {
   key: 'bases', p: 'a', code: 'CC', find: findBases, propose: proposeBase, run: runBase, check, text: baseText, name: baseName, kind: j => BKINDS[j.kind], FIELDS: BFIELDS, basis: baseBasis,
-  relay: j => baseLayout(j.sol, j), layBtn: 'Đặt lại kích thước theo đường kính và dạng bu lông', zero: ['sb'],
+  relay: j => baseLayout(j.sol, j), status: statusOf, layBtn: 'Đặt lại kích thước theo đường kính và dạng bu lông', zero: ['sb'],
   fix(s, k, j) { if (k === 'msel') s.hc = Math.round(s.msel === 'M2' ? j.geo.bf : j.geo.h); },
   det: 'Cấu tạo (Bảng L.1, L.5)', doc: 'CHÂN CỘT – BU LÔNG NEO', short: 'Chân cột – bu lông neo', file: 'Chan cot - bu long neo', kindHead: 'Loại chân cột', unit: 'nhóm chân cột',
   none: 'Không tìm thấy chân cột thép nằm trên gối tựa.', head: j => `Bu lông neo ${ANC[j.sol.anc][0].toLowerCase()}. Giải pháp: ${baseText(j.sol)}.`,
