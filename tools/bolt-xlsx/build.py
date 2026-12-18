@@ -123,7 +123,8 @@ put(ws_bt, f'A{r + 8}', 'Các hệ số γc < 1 không lấy đồng thời (Ch�
 r = 70; put(ws_bt, f'A{r}', 'Danh sách chọn (dùng cho ô nhập)', F(bold=True), border=False)
 LISTS = {
     'type': ['Chịu cắt', 'Ma sát', 'Mặt bích, cắt qua bu lông', 'Mặt bích, cắt bằng ma sát'],
-    'vsel': ['V2', 'V3', 'V2 và V3 (hợp lực)'], 'msel': ['M3', 'M2', 'Không xét'], 'acc': ['A', 'B'],
+    'vsel': ['V2', 'V3', 'V2 và V3 (hợp lực)'], 'msel': ['M3', 'M2', 'Không xét', 'M3 và M2 đồng thời'], 'acc': ['A', 'B'],
+    'fdir': ['Dọc trục thanh', 'Vuông góc trục thanh', 'Thay đổi theo tổ hợp'], 'yn': ['Có', 'Không'], 'sgn': ['Dương', 'Âm'],
     'edge': ['Mép cắt', 'Mép cán'], 'load': ['Tĩnh', 'Động'], 'tight': ['Mô men', 'Góc quay'],
     'k14': ['Không', 'Có bản đệm hoặc bản ghép một bên (+10 %)', 'Cánh thép góc nối qua miếng thép ngắn (+50 %)'],
     'nv': [1, 2], 'dlt': [0, 1, 2, 3, 4, 5, 6]}
@@ -135,6 +136,14 @@ for j, (k, vals) in enumerate(LISTS.items()):
 LR['cls'] = f"={q(S_BT)}!$A${B['cls'][0]}:$A${B['cls'][1]}"
 LR['d'] = f"={q(S_BT)}!$A${B['d'][0]}:$A${B['d'][1]}"
 LR['surf'] = f"={q(S_BT)}!$A${B['surf'][0]}:$A${B['surf'][1]}"
+# Bảng 6 (7.1.1.3)
+r = 82; put(ws_bt, f'A{r}', 'Bảng 6 – Hệ số α1, α2 cho thép góc đơn chịu kéo nối một cánh bằng một hàng bu lông', F(bold=True), border=False)
+header(ws_bt, r + 1, 'ABCDE', ['Số bu lông trong hàng', '1', '2', '3', '4'])
+for i, (lab, vals) in enumerate([('α1', (1.70, 1.77, 1.45, 1.17)), ('α2', (0.05, 0.19, 0.36, 0.47))]):
+    put(ws_bt, f'A{r + 2 + i}', lab, al=CEN)
+    for j, v in enumerate(vals): put(ws_bt, f'{"BCDE"[j]}{r + 2 + i}', v, al=CEN, fmt='0.00')
+B['t6'] = r + 2
+put(ws_bt, f'A{r + 4}', 'β = 1 khi nhiều bu lông; một bu lông: β = 1 (a ≥ 2d), 0,85 (1,5d ≤ a < 2d), 0,65 (a < 1,5d), không nội suy. Áp dụng khi fy ≤ 380 MPa, trục hàng bu lông cách sống ≥ 0,5b và cách mép ≥ 1,2d. Bảng không có số liệu cho hơn 4 bu lông: bảng tính ghi "ngoài phạm vi".', F(italic=True, size=9), border=False)
 for c, w in zip('ABCDEFG', (52, 16, 30, 30, 16, 16, 16)): ws_bt.column_dimensions[c].width = w
 rng = lambda col, key: f"{q(S_BT)}!${col}${B[key][0]}:${col}${B[key][1]}"
 
@@ -146,12 +155,12 @@ for c in COLS: put(ws_ct, f'{c}4', '', F(bold=True, color='FFFFFF'), HEAD, al=CE
 put(ws_ct, f'{CL(C0 + NC)}4', 'Hướng dẫn nhập, căn cứ', F(bold=True, color='FFFFFF'), HEAD, al=CEN)
 # ví dụ: LK1 thanh giằng thép góc – bản mã; LK2 nối bụng dầm bằng bản ghép, ma sát; LK3 xà – cột mặt bích
 EX = [
-    dict(id='LK1', desc='Giằng L75x6 vào bản mã t = 8', type='Chịu cắt', vsel='V2', msel='Không xét', e=0, cls='5.6', db=16, acc='B', dlt=2, nv=1, nc=2, nr=1, px=60, py=0, a=40, ce=30, edge='Mép cán', m=None, g=None,
-         ys=[], st=6, tout=6, fy=245, fu=400, gm=1.05, gc=1.0, k14='Không', surf=T45[3][0], load='Tĩnh', tight='Mô men', bp=0, tp=0, n2=None),
-    dict(id='LK2', desc='Nối bụng dầm I400 (bụng 8) bằng 2 bản ghép 8', type='Ma sát', vsel='V2', msel='M3', e=50, cls='10.9', db=20, acc='B', dlt=2, nv=2, nc=2, nr=4, px=70, py=80, a=45, ce=40, edge='Mép cắt', m=None, g=None,
-         ys=[], st=8, tout=8, fy=245, fu=400, gm=1.05, gc=1.0, k14='Không', surf=T45[2][0], load='Tĩnh', tight='Mô men', bp=330, tp=16, n2=4),
-    dict(id='LK3', desc='Xà – cột, mặt bích t = 20, cánh cột t = 14', type='Mặt bích, cắt qua bu lông', vsel='V2', msel='M3', e=0, cls='8.8', db=24, acc='B', dlt=2, nv=1, nc=None, nr=None, px=None, py=None, a=55, ce=45, edge='Mép cắt', m=2, g=110,
-         ys=[560, 470, 330, 210, 90], st=14, tout=14, fy=245, fu=400, gm=1.05, gc=1.0, k14='Không', surf=T45[3][0], load='Tĩnh', tight='Mô men', bp=0, tp=0, n2=None)]
+    dict(id='LK1', desc='Giằng L75x6 vào bản mã t = 8', type='Chịu cắt', vsel='V2 và V3 (hợp lực)', msel='Không xét', fdir='Dọc trục thanh', e=0, cls='5.6', db=16, acc='B', dlt=2, nv=1, nc=2, nr=1, px=60, py=0, a=40, ce=30, edge='Mép cán', m=None, g=None,
+         sym=None, hf=None, msgn=None, ys=[], st=6, tout=6, fy=245, fu=400, gm=1.05, gc=1.0, k14='Không', surf=T45[3][0], load='Tĩnh', tight='Mô men', bp=144, tp=6, n2=1, lb=75),
+    dict(id='LK2', desc='Nối bụng dầm I400 (bụng 8) bằng 2 bản ghép 8', type='Ma sát', vsel='V2', msel='M3', fdir='Thay đổi theo tổ hợp', e=50, cls='10.9', db=20, acc='B', dlt=2, nv=2, nc=2, nr=4, px=70, py=80, a=45, ce=40, edge='Mép cắt', m=None, g=None,
+         sym=None, hf=None, msgn=None, ys=[], st=8, tout=8, fy=245, fu=400, gm=1.05, gc=1.0, k14='Không', surf=T45[2][0], load='Tĩnh', tight='Mô men', bp=330, tp=16, n2=4, lb=0),
+    dict(id='LK3', desc='Xà I600 (cánh 14) – cột, mặt bích t = 20, cánh cột t = 14', type='Mặt bích, cắt qua bu lông', vsel='V2 và V3 (hợp lực)', msel='M3 và M2 đồng thời', fdir=None, e=0, cls='8.8', db=24, acc='B', dlt=2, nv=1, nc=None, nr=None, px=None, py=None, a=55, ce=45, edge='Mép cắt', m=2, g=110,
+         sym='Có', hf=586, msgn='Dương', ys=[555, 465, 375], st=14, tout=14, fy=245, fu=400, gm=1.05, gc=1.0, k14='Không', surf=T45[3][0], load='Tĩnh', tight='Mô men', bp=0, tp=0, n2=None, lb=0)]
 ROWS = {}  # khoá → số dòng
 ROW_LIST = [
     ('Chung', 'id', 'Mã liên kết (dùng ở cột "Mã LK" của trang Nội lực)', '', '', None, 'Tên ngắn, không trùng nhau.'),
@@ -159,6 +168,7 @@ ROW_LIST = [
     ('Chung', 'type', 'Kiểu liên kết', '', '', 'type', 'Chịu cắt: bu lông thường, lực truyền bằng cắt và ép mặt (14.2). Ma sát: bu lông cường độ cao có kiểm soát lực siết (14.3). Mặt bích: bu lông chịu kéo do N và M, lực cắt truyền qua bu lông (14.2.13) hoặc bằng ma sát (14.3.6), 15.9.6.'),
     ('Chung', 'vsel', 'Lực cắt của ETABS dùng cho liên kết', '', '', 'vsel', 'V2 cho liên kết trong mặt phẳng bụng (dầm, xà). Chịu cắt và Ma sát: lực cắt này vuông góc với trục thanh, trong mặt phẳng nhóm bu lông.'),
     ('Chung', 'msel', 'Mô men của ETABS dùng cho liên kết', '', '', 'msel', 'Mặt bích: mô men gây kéo bu lông (M3 khi uốn trong mặt phẳng bụng). Chịu cắt, Ma sát: mô men trong mặt phẳng nhóm bu lông. Thanh giằng khớp: Không xét.'),
+    ('Chung', 'fdir', 'Phương lực chủ đạo (Chịu cắt, Ma sát)', '', '', 'fdir', 'Bảng 43, 44: a và s đo dọc phương lực. Thanh giằng: dọc trục thanh. Dầm gối khớp một cột bu lông đứng: vuông góc trục thanh. Phương lực đổi giữa các tổ hợp (nối dầm chịu cả N và V): "Thay đổi theo tổ hợp", khi đó s lấy min(px; py), mép a và c đều xét như mép dọc lực. Mặt bích: để trống.'),
     ('Chung', 'e', 'Độ lệch tâm của lực cắt so với trọng tâm nhóm bu lông', 'e', 'mm', None, 'Chịu cắt, Ma sát: khoảng cách từ điểm đặt lực cắt (thường là trục liên kết hoặc mép cấu kiện) đến trọng tâm nhóm; tạo thêm mô men V·e. Mặt bích: để 0.'),
     ('Bu lông', 'cls', 'Cấp độ bền', '', '', 'cls', 'Bảng C.2, C.4. Liên kết ma sát và mặt bích chịu kéo nên dùng 8.8, 10.9 (14.3.2, 15.9.11).'),
     ('Bu lông', 'db', 'Đường kính bu lông', 'db', 'mm', 'd', 'Bảng C.6.'),
@@ -174,6 +184,9 @@ ROW_LIST = [
     ('Mép', 'edge', 'Loại mép', '', '', 'edge', 'Mép cắt (cắt nhiệt, cắt máy) hay mép cán của thép hình.'),
     ('Mặt bích', 'm', 'Số bu lông trên một hàng', 'm', '', None, 'Thường là 2 (hai bên bụng).'),
     ('Mặt bích', 'g', 'Khoảng cách giữa các bu lông trong một hàng', 'g', 'mm', None, ''),
+    ('Mặt bích', 'sym', 'Bố trí đối xứng hai phía (mô men đổi chiều)', '', '', 'yn', 'Có: các hàng đã khai được lặp lại đối xứng qua giữa tiết diện, n = m·k·2, chịu được mô men hai chiều. Không: chỉ các hàng đã khai, mô men chỉ được gây kéo về phía đó (ô bên dưới).'),
+    ('Mặt bích', 'hf', 'Khoảng cách giữa trọng tâm hai cánh', 'h − tf', 'mm', None, 'Bố trí đối xứng: kiểm tra hàng trong cùng không chồng lên hàng đối xứng của nó, 2·ymin − (h − tf) ≥ khoảng cách tối thiểu (Bảng 43).'),
+    ('Mặt bích', 'msgn', 'Chiều mô men ETABS gây kéo các hàng đã khai (bố trí một phía)', '', '', 'sgn', 'Chỉ dùng khi không đối xứng. Dòng nội lực có mô men ngược chiều được ghi "ngoài phạm vi sơ đồ".'),
 ] + [('Mặt bích', f'y{i}', f'Khoảng cách từ hàng bu lông {i} đến trục quay', f'y{i}', 'mm', None,
       'Trục quay lấy tại trọng tâm cánh chịu nén. Nhập các hàng phía chịu kéo theo thứ tự bất kỳ, để trống hàng không có. Bảng tính dùng |M|: nếu mô men đổi dấu mà bố trí hai phía khác nhau thì khai hai liên kết riêng, mỗi liên kết cho một chiều mô men và gán đúng dòng nội lực.' if i == 1 else '') for i in range(1, 9)] + [
     ('Bản thép', 'st', 'Tổng chiều dày nhỏ nhất của các cấu kiện cùng trượt về một phía', 'Σt', 'mm', None, '(187): ví dụ bụng 8 kẹp giữa hai bản ghép 8 → Σt = min(8; 8 + 8) = 8. Mặt bích: min(mặt bích, cánh cột).'),
@@ -189,6 +202,7 @@ ROW_LIST = [
     ('Tiết diện thực', 'bp', 'Chiều rộng bản thép kiểm tra tiết diện thực', 'bp', 'mm', None, 'Chịu cắt, Ma sát: bản ghép, bản mã chịu lực dọc N. Để 0 để bỏ qua kiểm tra này.'),
     ('Tiết diện thực', 'tp', 'Tổng chiều dày các bản thép đó', 'tp', 'mm', None, 'Ví dụ hai bản ghép 8 → 16.'),
     ('Tiết diện thực', 'n2', 'Số lỗ trên một tiết diện ngang', 'n2', '', None, '7.1.1.2, lỗ xếp thẳng hàng. Để trống thì lấy bằng nr.'),
+    ('Tiết diện thực', 'lb', 'Thép góc đơn nối một cánh: bề rộng cánh được liên kết', 'b', 'mm', None, '7.1.1.3, Bảng 6: thép góc đơn chịu kéo nối một cánh bằng một hàng bu lông, fy ≤ 380 MPa: kiểm tra thêm (5). c ở trên là khoảng cách từ trục hàng bu lông đến mép cánh; cần 1,2d ≤ c ≤ 0,5b. Để 0 nếu không phải thép góc.'),
 ]
 r = 5; grp = None
 for g, k, lab, sym, unit, lst, note in ROW_LIST:
@@ -225,7 +239,10 @@ DER = [
     ('fud', 'Cường độ tính toán theo giới hạn bền của bản thép', 'fud', 'MPa', '={fu}/{gm}', '0.0', 'Bảng 2.'),
     ('fcb', 'Cường độ chịu ép mặt tính toán', 'fcb', 'MPa', '=IF({acc}="A",1.6,1.35)*{fud}', '0.0', 'Bảng 5 (fy ≤ 540 MPa).'),
     ('nyr', 'Số hàng bu lông của mặt bích', '', '', f'=COUNT({Y("{c}")})', '0', ''),
-    ('n', 'Tổng số bu lông của liên kết', 'n', '', '=IF({fl}=1,{m}*{nyr},{nc}*{nr})', '0', ''),
+    ('ns', 'Số phía bố trí bu lông của mặt bích', '', '', '=IF(AND({fl}=1,{sym}="Có"),2,1)', '0', 'Đối xứng: 2.'),
+    ('n', 'Tổng số bu lông của liên kết', 'n', '', '=IF({fl}=1,{m}*{nyr}*{ns},{nc}*{nr})', '0', 'Mặt bích: m·k·(1 hoặc 2).'),
+    ('xg', 'Mặt bích: khoảng cách từ bu lông ngoài cùng của hàng đến trục giữa (uốn M2)', 'xmax', 'mm', '=IF({fl}=1,({m}-1)*{g}/2,0)', '0.0', 'Chỉ dùng khi chọn "M3 và M2 đồng thời".'),
+    ('x2', 'Mặt bích: tổng bình phương khoảng cách ngang của mọi bu lông', 'Σxi²', 'mm²', '=IF({fl}=1,{nyr}*{ns}*{g}^2*{m}*({m}^2-1)/12,0)', '0', 'k·(1 hoặc 2)·g²·m(m² − 1)/12.'),
     ('xm', 'Khoảng cách lớn nhất từ trọng tâm nhóm đến bu lông, theo x', 'xmax', 'mm', '=IF({fl}=1,0,{px}*({nc}-1)/2)', '0.0', ''),
     ('ym', 'Khoảng cách lớn nhất từ trọng tâm nhóm đến bu lông, theo y', 'ymax', 'mm', '=IF({fl}=1,0,{py}*({nr}-1)/2)', '0.0', ''),
     ('r2', 'Tổng bình phương khoảng cách từ các bu lông đến trọng tâm nhóm', 'Σr²', 'mm²', '=IF({fl}=1,0,{nr}*{px}^2*{nc}*({nc}^2-1)/12+{nc}*{py}^2*{nr}*({nr}^2-1)/12)', '0', 'Σ(xi² + yi²) với lưới nc × nr đều.'),
@@ -235,12 +252,13 @@ DER = [
      '=IF({nyr}<2,0,MIN(' + ','.join(f'IFERROR(SMALL({Y("{c}")},{i + 1})-SMALL({Y("{c}")},{i}),1000000000)' for i in range(1, 8)) + '))', '0', ''),
     ('dx', 'Khoảng cách lớn nhất giữa hai hàng mặt bích liền nhau', 'smax', 'mm',
      '=IF({nyr}<2,0,MAX(' + ','.join(f'IFERROR(SMALL({Y("{c}")},{i + 1})-SMALL({Y("{c}")},{i}),0)' for i in range(1, 8)) + '))', '0', ''),
-    ('s', 'Khoảng cách giữa tâm lỗ theo phương lực, nhỏ nhất', 's', 'mm', '=IF({fl}=1,IF({nyr}<2,1000000000,{ds}),MIN(IF({nc}>1,{px},1000000000),IF({nr}>1,{py},1000000000)))', '0', 'Phương lực không biết trước nên lấy trị nhỏ nhất của các khoảng cách. 1000000000 nghĩa là chỉ có một bu lông theo phương đó.'),
+    ('s', 'Khoảng cách giữa tâm lỗ dọc phương lực', 's', 'mm', '=IF({fl}=1,IF({nyr}<2,1000000000,{ds}),IF({fdir}="Vuông góc trục thanh",IF({nr}>1,{py},1000000000),IF({fdir}="Thay đổi theo tổ hợp",MIN(IF({nc}>1,{px},1000000000),IF({nr}>1,{py},1000000000)),IF({nc}>1,{px},1000000000))))', '0', 'Theo phương lực chủ đạo: px (dọc trục), py (vuông góc), min(px; py) khi phương lực thay đổi. Mặt bích: khoảng cách nhỏ nhất giữa hai hàng. 1000000000 nghĩa là chỉ có một bu lông theo phương đó.'),
+    ('aF', 'Khoảng cách đến mép dọc phương lực dùng cho γb2', 'a', 'mm', '=IF(AND({fl}=0,{fdir}="Thay đổi theo tổ hợp"),MIN({a},{ce}),{a})', '0', 'Phương lực thay đổi: min(a; c).'),
     ('gb1', 'γb khi chịu cắt và ép mặt (Bảng 44, điểm 1)', 'γb1', '', '=IF({n}>1,IF({acc}="A",1,0.9),1)', '0.00', 'Liên kết một bu lông: không giảm theo điểm 1.'),
-    ('gb2', 'γb bổ sung khi tính ép mặt (Bảng 44, điểm 2)', 'γb2', '', '=IF({fy}<=540,MIN(1,MAX(0.8,0.8+0.4*({a}/{d0}-1.5)),IF({s}>=100000000,1,MAX(0.8,0.8+0.4*({s}/{d0}-2)))),1)', '0.000', '0,8 khi a = 1,5d và s = 2d; 1,0 khi a ≥ 2d và s ≥ 2,5d; nội suy tuyến tính ở giữa (Chú thích 2 Bảng 44).'),
+    ('gb2', 'γb bổ sung khi tính ép mặt (Bảng 44, điểm 2)', 'γb2', '', '=IF({fy}<=540,MIN(1,MAX(0.8,0.8+0.4*({aF}/{d0}-1.5)),IF({s}>=100000000,1,MAX(0.8,0.8+0.4*({s}/{d0}-2)))),1)', '0.000', '0,8 khi a = 1,5d và s = 2d; 1,0 khi a ≥ 2d và s ≥ 2,5d; nội suy tuyến tính ở giữa (Chú thích 2 Bảng 44).'),
     ('Nvb', 'Khả năng chịu cắt của một bu lông', 'Nvb', 'kN', '={fvb}*{Ab}*{nv}*{gb1}*{gc}/1000', '0.00', '(186).'),
     ('Ncb', 'Khả năng chịu ép mặt của một bu lông', 'Ncb', 'kN', '={fcb}*{db}*{st}*MIN(1,{gb1}*{gb2})*{gc}/1000', '0.00', '(187); γb = γb1·γb2 ≤ 1.'),
-    ('Lj', 'Chiều dài mối nối dọc phương lực dọc', 'L', 'mm', '=IF({fl}=1,0,({nc}-1)*{px})', '0', '14.2.10.'),
+    ('Lj', 'Khoảng cách giữa hai bu lông ngoài cùng (lớn nhất theo mọi phương)', 'L', 'mm', '=IF({fl}=1,0,SQRT((({nc}-1)*{px})^2+(({nr}-1)*{py})^2))', '0', '14.2.10: đường chéo lưới, hình chiếu lớn nhất theo mọi phương lực.'),
     ('beta', 'Hệ số giảm cho mối nối dài', 'β', '', '=IF(AND({type}="Chịu cắt",{Lj}>16*{db}),MAX(0.75,1-0.005*({Lj}/{db}-16)),1)', '0.000', '14.2.10: L > 16d thì β = 1 − 0,005(L/d − 16) ≥ 0,75 (d lấy bằng db, thiên về an toàn).'),
     ('kinc', 'Hệ số tăng số bu lông', 'k', '', f'=CHOOSE(MATCH({{k14}},{LR["k14"][1:]},0),1,1.1,1.5)', '0.00', '14.2.14.'),
     ('Nbm', 'Khả năng chịu lực cắt tính toán của một bu lông', 'Nb,min', 'kN', '=MIN({Nvb},{Ncb})*{beta}/{kinc}', '0.00', '14.2.10 đến 14.2.12: min(Nvb; Ncb), nhân β, chia k.'),
@@ -253,17 +271,30 @@ DER = [
     ('Qbh', 'Khả năng chịu trượt của một bu lông', 'Qbh', 'kN', '={Vbh}*{nv}*{gbf}*{gc}/{kinc}', '0.00', '(192) viết cho một bu lông: Vbh·nf·γb·γc, chia k (14.2.14).'),
     ('Pb', 'Lực siết của một bu lông', 'Pb', 'kN', '={ftb}*{Abn}/1000', '0.00', '14.3.6: Pb = fbh·Abn.'),
     ('An', 'Diện tích tiết diện thực của bản thép', 'An', 'mm²', '=IF({bp}>0,{tp}*({bp}-IF({n2}="",{nr},{n2})*{d0}),0)', '0', '7.1.1.2.'),
+    ('fdn', 'Cường độ dùng để tính tiết diện thực', 'f', 'MPa', '=IF({fy}>440,{fud}/1.3,{fyd})', '0.0', '7.1.1.1: fy ≤ 440 MPa dùng fyd; fy > 440 MPa dùng fud/γu, γu = 1,3.'),
+    ('g5', 'Áp dụng công thức (5) cho thép góc đơn (1 = có)', '', '', '=IF(AND({fl}=0,{lb}>0,{nr}=1,{fy}<=380,{bp}>0),1,0)', '0', '7.1.1.3.'),
+    ('An1', 'Diện tích phần cánh giữa mép lỗ và mép thép góc', 'An1', 'mm²', '=IF({g5}=1,{tp}*({ce}-{d0}/2),0)', '0', '7.1.1.3: t(c − d/2).'),
+    ('al1', 'Hệ số α1', 'α1', '', f'=IF({{g5}}=1,INDEX({q(S_BT)}!$B${B["t6"]}:$E${B["t6"]},MIN({{nc}},4)),0)', '0.00', 'Bảng 6.'),
+    ('al2', 'Hệ số α2', 'α2', '', f'=IF({{g5}}=1,INDEX({q(S_BT)}!$B${B["t6"] + 1}:$E${B["t6"] + 1},MIN({{nc}},4)),0)', '0.00', 'Bảng 6.'),
+    ('be6', 'Hệ số β', 'β', '', '=IF({g5}=1,IF({nc}=1,IF({a}>=2*{d0},1,IF({a}>=1.5*{d0},0.85,0.65)),1),0)', '0.00', 'Bảng 6: một bu lông theo a, không nội suy; nhiều bu lông 1.'),
+    ('gc1', 'Hệ số điều kiện làm việc γc1', 'γc1', '', '=IF(AND({g5}=1,{An}>0),({al1}*{An1}/{An}+{al2})*{be6},0)', '0.000', '7.1.1.3: (α1·An1/An + α2)·β.'),
+    ('o5', 'Ngoài phạm vi công thức (5)', '', '', '=IF({g5}=1,IF({nc}>4,"Thép góc nối một cánh bằng hơn 4 bu lông một hàng: Bảng 6 không có số liệu, kiểm tra riêng hoặc dùng hai hàng.",IF(OR({ce}>0.5*{lb},{ce}<1.2*{d0}),"Thép góc nối một cánh: cần 1,2d ≤ c ≤ 0,5b, ngoài phạm vi công thức (5) của 7.1.1.3.","")),"")', None, ''),
+    ('err', 'Lỗi số liệu', '', '', '=IF(AND({fl}=0,{msel}="M3 và M2 đồng thời"),"M3 và M2 đồng thời chỉ dùng cho mặt bích.",IF(AND({bp}>0,{An}<=0),"An ≤ 0: kiểm tra bề rộng bản, chiều dày, số lỗ và đường kính lỗ.",IF(AND({fl}=1,{nyr}=0),"Chưa nhập khoảng cách hàng bu lông mặt bích.","")))', None, 'Có lỗi thì mọi dòng nội lực của liên kết ghi "CHƯA KẾT LUẬN".'),
     ('Aef', 'Diện tích dùng để kiểm tra bền', 'A', 'mm²', '=IF({An}<=0,0,IF({fr}=1,IF({load}="Động",{An},IF({An}>=0.85*{tp}*{bp},{tp}*{bp},1.18*{An})),{An}))', '0', 'Chịu cắt: An (7.1.1.2). Ma sát, tải tĩnh: A khi An ≥ 0,85A, ngược lại 1,18An; tải động: An (14.3.11).'),
     # cấu tạo
     ('kmn', 'Khoảng cách tối thiểu giữa tâm lỗ', '', 'mm', '=IF({fy}<540,2.5,3)*{d0}', '0.0', 'Bảng 43, mục 1a.'),
     ('kmx', 'Khoảng cách tối đa giữa tâm lỗ, hàng ngoài cùng', '', 'mm', '=MIN(8*{d0},12*{tout})', '0.0', 'Bảng 43, mục 1b.'),
-    ('chk1', 'Khoảng cách giữa tâm lỗ ≥ tối thiểu', '', '', '=IF({ok}=0,"",IF(IF({fl}=1,AND(OR({nyr}<2,{ds}>={kmn}),OR({m}<2,{g}>={kmn})),AND(OR({nc}<2,{px}>={kmn}),OR({nr}<2,{py}>={kmn}))),"Đạt","Không đạt"))', None, ''),
+    ('kmf', 'Khoảng cách tối thiểu giữa tâm lỗ dọc phương lực', '', 'mm', '=IF(AND({fy}<540,{fr}=0),2*{d0},{kmn})', '0.0', 'Chú thích 4 Bảng 43: fy < 540 MPa, liên kết ép mặt (đã kể γb2 của Bảng 44) được giảm đến 2d.'),
+    ('chk0', 'Cấp độ bền 8.8 trở lên cho liên kết ma sát, mặt bích', '', '', '=IF({ok}=0,"",IF(OR({fr}=1,{fl}=1),IF(LEFT({cls},2)="5.","Không đạt","Đạt"),"—"))', None, '5.2.2.2, 14.3.2.'),
+    ('chkA', 'Cấp chính xác và δ: cấp A δ = 0; cấp B δ = 1, 2, 3 mm', '', '', '=IF({ok}=0,"",IF(IF({acc}="A",{dlt}=0,AND({dlt}>=1,{dlt}<=3)),"Đạt","Không đạt"))', None, 'Chú thích 1 Bảng 43.'),
+    ('chk1', 'Khoảng cách giữa tâm lỗ ≥ tối thiểu (dọc phương lực: kmf)', '', '', '=IF({ok}=0,"",IF(IF({fl}=1,AND(OR({nyr}<2,{ds}>={kmf}),OR({m}<2,{g}>={kmn})),AND(OR({nc}<2,{px}>=IF({fdir}="Vuông góc trục thanh",{kmn},{kmf})),OR({nr}<2,{py}>=IF({fdir}="Dọc trục thanh",{kmn},{kmf})))),"Đạt","Không đạt"))', None, 'Bảng 43, mục 1a và Chú thích 4.'),
     ('chk2', 'Khoảng cách giữa tâm lỗ ≤ tối đa (hàng ngoài cùng)', '', '', '=IF({ok}=0,"",IF(IF({fl}=1,AND({dx}<={kmx},OR({m}<2,{g}<={kmx})),AND(OR({nc}<2,{px}<={kmx}),OR({nr}<2,{py}<={kmx}))),"Đạt","Không đạt"))', None, 'Mặt bích: khoảng cách hai hàng liền nhau lớn nhất.'),
-    ('chk3', 'Khoảng cách đến mép dọc phương lực ≥ 2d (2,5d khi fy ≥ 540)', '', '', '=IF({ok}=0,"",IF({a}>=IF({fy}<540,2,2.5)*{d0},"Đạt","Không đạt"))', None, 'Bảng 43, mục 2a.'),
-    ('chk4', 'Khoảng cách đến mép vuông góc phương lực ≥ 1,5d (mép cắt) / 1,2d (mép cán)', '', '', '=IF({ok}=0,"",IF({ce}>=IF({edge}="Mép cắt",1.5,1.2)*{d0},"Đạt","Không đạt"))', None, 'Bảng 43, mục 2b.'),
+    ('chk3', 'Khoảng cách đến mép dọc phương lực: ép mặt ≥ 1,5d (fy < 540, Chú thích 4) / 2,5d; ma sát ≥ 1,3d', '', '', '=IF({ok}=0,"",IF({a}>=IF({fr}=1,1.3,IF({fy}<540,1.5,2.5))*{d0},"Đạt","Không đạt"))', None, 'Bảng 43, mục 2a, 2d và Chú thích 4.'),
+    ('chk4', 'Khoảng cách đến mép vuông góc phương lực: ≥ 1,5d (mép cắt) / 1,2d (mép cán); ma sát ≥ 1,3d; phương lực thay đổi: c cũng xét như mép dọc lực', '', '', '=IF({ok}=0,"",IF(AND({ce}>=IF({fr}=1,1.3,IF({edge}="Mép cắt",1.5,1.2))*{d0},OR({fr}=1,{fl}=1,{fdir}<>"Thay đổi theo tổ hợp",{ce}>=IF({fy}<540,1.5,2.5)*{d0})),"Đạt","Không đạt"))', None, 'Bảng 43, mục 2b, 2d.'),
     ('chk5', 'Khoảng cách đến mép ≤ min(4d; 8t)', '', '', '=IF({ok}=0,"",IF(MAX({a},{ce})<=MIN(4*{d0},8*{tout}),"Đạt","Không đạt"))', None, 'Bảng 43, mục 2c.'),
     ('chk6', 'Liên kết ma sát: Σt ≤ 4db', '', '', '=IF({ok}=0,"",IF({fr}=0,"—",IF({st}<=4*{db},"Đạt","Không đạt")))', None, '14.3.7.'),
-    ('cau', 'Kết luận cấu tạo', '', '', '=IF({ok}=0,"",IF(COUNTIF({chk1}:{chk6},"Không đạt")=0,"Đạt","Không đạt"))', None, ''),
+    ('chk7', 'Mặt bích đối xứng: hàng trong cùng cách hàng đối xứng 2·ymin − (h − tf) ≥ kmf', '', '', '=IF({ok}=0,"",IF(AND({fl}=1,{sym}="Có",{hf}>0,{nyr}>0),IF(2*MIN({Yc})-{hf}>={kmf},"Đạt","Không đạt"),"—"))', None, 'Bảng 43, bố trí đối xứng.'),
+    ('cau', 'Kết luận cấu tạo', '', '', '=IF({ok}=0,"",IF(COUNTIF({chk0}:{chk7},"Không đạt")=0,"Đạt","Không đạt"))', None, ''),
 ]
 for k, lab, sym, unit, f, fmt, note in DER:
     ROWS[k] = r
@@ -273,7 +304,7 @@ for k, lab, sym, unit, f, fmt, note in DER:
 for k, lab, sym, unit, f, fmt, note in DER:
     for c in COLS:
         # {key} → ô cùng cột; {c} → chữ cột
-        expr = f.replace('{c}', c)
+        expr = f.replace('{Yc}', Y(c)).replace('{c}', c)
         for kk in sorted(ROWS, key=len, reverse=True):
             expr = expr.replace('{' + kk + '}', f'{c}{ROWS[kk]}')
         if k in ('ok',): body = expr
@@ -309,21 +340,28 @@ for i in range(NR):
 dv_list(ws_nl, f'D{R0}:D{R0 + NR - 1}', f"={q(S_CT)}!${FIRST}${ROWS['id']}:${LAST}${ROWS['id']}", 'Mã liên kết đã khai ở trang Cấu tạo.')
 for c, w in zip('ABCDEFGHIJ', (6, 30, 12, 9, 11, 11, 11, 11, 11, 11)): ws_nl.column_dimensions[c].width = w
 ws_nl.freeze_panes = 'B7'
-ws_nl['A4'] = 'Mỗi dòng là một cặp (vị trí, tổ hợp). Nên dán tất cả tổ hợp "Chịu lực" tại vị trí liên kết; trang Kiểm tra tính từng dòng và chọn dòng bất lợi nhất. Cột T (xoắn) chỉ để đối chiếu, bảng tính không dùng.'
+ws_nl['A4'] = 'Mỗi dòng là một cặp (vị trí, tổ hợp, bước Max/Min). Dán mọi tổ hợp "Chịu lực" tại mặt cắt đầu thanh: Station = 0 hoặc L, hoặc mặt vùng cứng (Offset I, L − Offset J) nếu thanh có End Length Offsets. Mô men xoắn T > max(1 kN·m; 10 % M) làm dòng đó "chưa kết luận".'
 ws_nl['A4'].font = F(size=9, italic=True)
 
 # =========================================================== KIỂM TRA
 title(ws_kt, 'KIỂM TRA LIÊN KẾT BU LÔNG – TỪNG DÒNG NỘI LỰC', 'Trang này tính hoàn toàn bằng công thức, không nhập. K ≤ 1 là đạt. Lực một bu lông tính bằng kN.')
-KC = ['STT', 'Vị trí', 'Tổ hợp', 'Mã LK', 'Cột LK', 'Kiểu liên kết', 'N (kN, kéo +)', 'V (kN)', 'M (kN·m)', 'n', 'Mt = M + V·e (kN·m)',
+KC = ['STT', 'Vị trí', 'Tổ hợp', 'Mã LK', 'Cột LK', 'Kiểu liên kết', 'N (kN, kéo +)', 'V (kN)', 'M (kN·m)', '|M2| (kN·m)', 'n', 'Mt = M + V·e (kN·m)',
       'Fx 1 bu lông (kN)', 'Fy 1 bu lông (kN)', 'Nv: lực cắt 1 bu lông (kN)', 'Nt: lực kéo 1 bu lông (kN)', 'Khả năng chịu cắt (kN)', 'Ntb (kN)',
-      'K cắt / trượt', 'K kéo', 'K (190)', 'K tiết diện thực', 'K max', 'Cường độ', 'Cấu tạo', 'K (số)']
+      'K cắt / trượt', 'K kéo', 'K (190)', 'K tiết diện thực', 'K thép góc (5)', 'K max', 'Cường độ', 'Cấu tạo', 'Ghi chú: ngoài phạm vi sơ đồ', 'Lưu ý', 'Kết luận', 'K (số)']
 KL = [CL(i + 1) for i in range(len(KC))]
 header(ws_kt, 6, KL, KC, 48)
-KX = dict(zip(['stt', 'pos', 'combo', 'lk', 'k', 'type', 'N', 'V', 'M', 'n', 'Mt', 'Fx', 'Fy', 'Nv', 'Nt', 'cap', 'Ntb', 'Kv', 'Kt', 'K190', 'Kn', 'Kmax', 'res', 'cau', 'Kz'], KL))
+KX = dict(zip(['stt', 'pos', 'combo', 'lk', 'k', 'type', 'N', 'V', 'M', 'M2', 'n', 'Mt', 'Fx', 'Fy', 'Nv', 'Nt', 'cap', 'Ntb', 'Kv', 'Kt', 'K190', 'Kn', 'K5', 'Kmax', 'res', 'cau', 'note', 'warn', 'kl', 'Kz'], KL))
 for i in range(NR):
     rr = R0 + i; src = R0 + i
     P = lambda key: f'INDEX({CT(key)},${KX["k"]}{rr})'
     blank = f'${KX["lk"]}{rr}=""'
+    NLc = lambda c: f'{q(S_NL)}!{c}{src}'
+    mi = f'MATCH({P("msel")},{LR["msel"][1:]},0)'
+    Ms = f'CHOOSE({mi},{NLc("J")},{NLc("I")},0,{NLc("J")})'                      # mô men có dấu đang xét
+    Mo = f'CHOOSE({mi},ABS({NLc("I")}),ABS({NLc("J")}),0,0)'                       # mô men phương không chọn
+    Vo = f'CHOOSE(MATCH({P("vsel")},{LR["vsel"][1:]},0),ABS({NLc("G")}),ABS({NLc("F")}),0)'  # lực cắt phương không chọn
+    Tq = f'ABS({NLc("H")})'
+    M_, V_ = f'{KX["M"]}{rr}', f'{KX["V"]}{rr}'
     fx = {
         'stt': f'=IF({q(S_NL)}!D{src}="","",ROW()-{R0 - 1})',
         'pos': f'=IF({q(S_NL)}!D{src}="","",{q(S_NL)}!B{src})',
@@ -331,43 +369,57 @@ for i in range(NR):
         'lk': f'=IF({q(S_NL)}!D{src}="","",{q(S_NL)}!D{src})',
         'k': f'=IF({blank},"",IFERROR(MATCH({KX["lk"]}{rr},{CT("id")},0),""))',
         'type': f'=IF({blank},"",IF(ISNUMBER(${KX["k"]}{rr}),{P("type")},"Mã chưa khai ở trang Cấu tạo"))',
-        'N': f'=IF({blank},"",{q(S_NL)}!E{src})',
-        'V': f'=IF({blank},"",CHOOSE(MATCH({P("vsel")},{LR["vsel"][1:]},0),ABS({q(S_NL)}!F{src}),ABS({q(S_NL)}!G{src}),SQRT({q(S_NL)}!F{src}^2+{q(S_NL)}!G{src}^2)))',
-        'M': f'=IF({blank},"",CHOOSE(MATCH({P("msel")},{LR["msel"][1:]},0),ABS({q(S_NL)}!J{src}),ABS({q(S_NL)}!I{src}),0))',
+        'N': f'=IF({blank},"",{NLc("E")})',
+        'V': f'=IF({blank},"",CHOOSE(MATCH({P("vsel")},{LR["vsel"][1:]},0),ABS({NLc("F")}),ABS({NLc("G")}),SQRT({NLc("F")}^2+{NLc("G")}^2)))',
+        'M': f'=IF({blank},"",ABS({Ms}))',
+        'M2': f'=IF({blank},"",ABS({NLc("I")}))',
         'n': f'=IF({blank},"",{P("n")})',
-        'Mt': f'=IF({blank},"",IF({P("fl")}=1,{KX["M"]}{rr},{KX["M"]}{rr}+{KX["V"]}{rr}*{P("e")}/1000))',
+        'Mt': f'=IF({blank},"",IF({P("fl")}=1,{M_},{M_}+{V_}*{P("e")}/1000))',
         # nhóm trong mặt phẳng: Fx do N và mô men (theo y), Fy do V và mô men (theo x), cộng trị tuyệt đối ở bu lông góc
-        'Fx': f'=IF({blank},"",IF({P("fl")}=1,0,ABS({KX["N"]}{rr})/{KX["n"]}{rr}+IF({P("r2")}>0,{KX["Mt"]}{rr}*1000*{P("ym")}/{P("r2")},IF({KX["Mt"]}{rr}>0,1000000000,0))))',
-        'Fy': f'=IF({blank},"",IF({P("fl")}=1,{KX["V"]}{rr}/{KX["n"]}{rr},{KX["V"]}{rr}/{KX["n"]}{rr}+IF({P("r2")}>0,{KX["Mt"]}{rr}*1000*{P("xm")}/{P("r2")},0)))',
+        'Fx': f'=IF({blank},"",IF({P("fl")}=1,0,ABS({KX["N"]}{rr})/{KX["n"]}{rr}+IF({P("r2")}>0,{KX["Mt"]}{rr}*1000*{P("ym")}/{P("r2")},0)))',
+        'Fy': f'=IF({blank},"",IF({P("fl")}=1,{V_}/{KX["n"]}{rr},{V_}/{KX["n"]}{rr}+IF({P("r2")}>0,{KX["Mt"]}{rr}*1000*{P("xm")}/{P("r2")},0)))',
         'Nv': f'=IF({blank},"",SQRT({KX["Fx"]}{rr}^2+{KX["Fy"]}{rr}^2))',
-        'Nt': f'=IF({blank},"",IF({P("fl")}=1,IF({P("y2")}>0,{KX["Mt"]}{rr}*1000*{P("y1m")}/({P("m")}*{P("y2")}),0)+MAX({KX["N"]}{rr},0)/{KX["n"]}{rr},0))',
+        'Nt': f'=IF({blank},"",IF({P("fl")}=1,IF({P("y2")}>0,{KX["Mt"]}{rr}*1000*{P("y1m")}/({P("m")}*{P("y2")}),0)+IF(AND({P("msel")}="M3 và M2 đồng thời",{P("x2")}>0),{KX["M2"]}{rr}*1000*{P("xg")}/{P("x2")},0)+MAX({KX["N"]}{rr},0)/{KX["n"]}{rr},0))',
         'cap': f'=IF({blank},"",IF({P("fr")}=1,{P("Qbh")}*IF({P("fl")}=1,MAX(0,1-{KX["Nt"]}{rr}/{P("Pb")}),1),{P("Nbm")}))',
         'Ntb': f'=IF({blank},"",IF({P("fl")}=1,{P("Ntb")},""))',
-        'Kv': f'=IF({blank},"",IF({KX["cap"]}{rr}>0,{KX["Nv"]}{rr}/{KX["cap"]}{rr},99))',
+        'Kv': f'=IF({blank},"",IF({KX["cap"]}{rr}>0,{KX["Nv"]}{rr}/{KX["cap"]}{rr},IF({KX["Nv"]}{rr}>0,99,0)))',
         'Kt': f'=IF({blank},"",IF({P("fl")}=1,{KX["Nt"]}{rr}/{P("Ntb")},""))',
         'K190': f'=IF({blank},"",IF(AND({P("fl")}=1,{P("fr")}=0),SQRT(({KX["Nv"]}{rr}/{P("Nvb")})^2+({KX["Nt"]}{rr}/{P("Ntb")})^2),""))',
-        'Kn': f'=IF({blank},"",IF(OR({P("fl")}=1,{P("Aef")}<=0),"",ABS({KX["N"]}{rr})*1000/({P("Aef")}*{P("fyd")}*{P("gc")})))',
-        'Kmax': f'=IF({blank},"",MAX({KX["Kv"]}{rr}:{KX["Kn"]}{rr}))',
+        'Kn': f'=IF({blank},"",IF(OR({P("fl")}=1,{P("Aef")}<=0),"",ABS({KX["N"]}{rr})*1000/({P("Aef")}*{P("fdn")}*{P("gc")})))',
+        'K5': f'=IF({blank},"",IF(AND({P("g5")}=1,{P("gc1")}>0),MAX({KX["N"]}{rr},0)*1000*1.3/({P("An")}*{P("fud")}*{P("gc1")}),""))',
+        'Kmax': f'=IF({blank},"",MAX({KX["Kv"]}{rr}:{KX["K5"]}{rr}))',
         'res': f'=IF({blank},"",IF({KX["Kmax"]}{rr}<=1,"Đạt","Không đạt"))',
         'cau': f'=IF({blank},"",{P("cau")})',
+        # nội lực ngoài sơ đồ: không kết luận đạt (cùng quy tắc với ứng dụng web)
+        'note': (f'=IF({blank},"",IF({P("err")}<>"",{P("err")},'
+                 f'IF(AND({P("fl")}=1,{Mo}>1,{Mo}>0.1*{M_}),"Mô men phương không chọn = "&FIXED({Mo},2)&" kN·m: chọn ""M3 và M2 đồng thời"".",'
+                 f'IF(AND({P("fl")}=1,{P("sym")}<>"Có",{Ms}*IF({P("msgn")}="Âm",-1,1)<-0.001),"Mô men đổi chiều: phía không có bu lông chịu kéo, chọn bố trí đối xứng hoặc kiểm tra riêng.",'
+                 f'IF(AND({P("fl")}=0,{P("r2")}<=0,{KX["Mt"]}{rr}>0.001),"Một bu lông không chịu được mô men trong mặt phẳng nhóm (14.2.11).",'
+                 f'IF(AND({Vo}>1,{Vo}>0.1*{V_}),"Lực cắt phương không chọn = "&FIXED({Vo},2)&" kN chưa được xét.",'
+                 f'IF(AND({Tq}>1,{Tq}>0.1*{M_}),"Mô men xoắn T = "&FIXED({Tq},2)&" kN·m chưa được xét.",{P("o5")})))))))'),
+        'warn': (f'=IF({blank},"",IF(AND({P("fl")}=0,{Mo}>1,{Mo}>0.1*{M_}),"Mô men phương kia = "&FIXED({Mo},2)&" kN·m không vào nhóm chịu cắt, kiểm tra riêng. ","")&'
+                 f'IF(AND({P("fr")}=1,{P("load")}="Động",{P("dlt")}>1,{P("dlt")}<3),"γh: Bảng 45 không có cột cho tải động với δ = "&{P("dlt")}&" mm, đã lấy cột δ = 3÷6 mm.",""))'),
+        'kl': f'=IF({blank},"",IF(LEN({KX["note"]}{rr})>0,"CHƯA KẾT LUẬN",IF(AND({KX["Kmax"]}{rr}<=1,{KX["cau"]}{rr}="Đạt"),"ĐẠT","KHÔNG ĐẠT")))',
         'Kz': f'=IF({blank},0,{KX["Kmax"]}{rr})',
     }
     for key in list(fx)[6:]:
         fx[key] = fx[key].replace('=IF(' + blank + ',', '=IF(NOT(ISNUMBER($' + KX['k'] + str(rr) + ')),', 1)
     for key, col in KX.items():
-        fmt = {'N': '0.00', 'V': '0.00', 'M': '0.00', 'Mt': '0.00', 'Fx': '0.00', 'Fy': '0.00', 'Nv': '0.00', 'Nt': '0.00', 'cap': '0.00', 'Ntb': '0.00',
-               'Kv': '0.000', 'Kt': '0.000', 'K190': '0.000', 'Kn': '0.000', 'Kmax': '0.000', 'Kz': '0.000'}.get(key)
-        put(ws_kt, f'{col}{rr}', fx[key], fmt=fmt, al=CEN if key not in ('pos', 'type') else None,
-            font=F(bold=True) if key in ('Kmax', 'res') else (F(color='008000') if key in ('pos', 'combo', 'lk') else None))
-for col, w in zip(KL, (5, 24, 9, 7, 6, 22, 9, 9, 9, 5, 10, 9, 9, 10, 10, 11, 9, 9, 8, 8, 9, 9, 10, 10, 8)): ws_kt.column_dimensions[col].width = w
+        fmt = {'N': '0.00', 'V': '0.00', 'M': '0.00', 'M2': '0.00', 'Mt': '0.00', 'Fx': '0.00', 'Fy': '0.00', 'Nv': '0.00', 'Nt': '0.00', 'cap': '0.00', 'Ntb': '0.00',
+               'Kv': '0.000', 'Kt': '0.000', 'K190': '0.000', 'Kn': '0.000', 'K5': '0.000', 'Kmax': '0.000', 'Kz': '0.000'}.get(key)
+        put(ws_kt, f'{col}{rr}', fx[key], fmt=fmt, al=CEN if key not in ('pos', 'type', 'note', 'warn') else WRAP,
+            font=F(bold=True) if key in ('Kmax', 'res', 'kl') else (F(color='008000') if key in ('pos', 'combo', 'lk') else (F(size=9, color='9C0006') if key in ('note', 'warn') else None)))
+for col, w in zip(KL, (5, 24, 9, 7, 6, 22, 9, 9, 9, 9, 5, 10, 9, 9, 10, 10, 11, 9, 9, 8, 8, 9, 9, 9, 10, 10, 34, 28, 14, 8)): ws_kt.column_dimensions[col].width = w
 ws_kt.column_dimensions[KX['Kz']].hidden = True; ws_kt.column_dimensions[KX['k']].hidden = True
 ws_kt.freeze_panes = 'E7'
-rr_all = f'{KX["res"]}{R0}:{KX["cau"]}{R0 + NR - 1}'
-ws_kt.conditional_formatting.add(rr_all, CellIsRule(operator='equal', formula=['"Không đạt"'], fill=BADF, font=F(bold=True, color='9C0006')))
-ws_kt.conditional_formatting.add(rr_all, CellIsRule(operator='equal', formula=['"Đạt"'], fill=OKF))
+for rr_all in (f'{KX["res"]}{R0}:{KX["cau"]}{R0 + NR - 1}', f'{KX["kl"]}{R0}:{KX["kl"]}{R0 + NR - 1}'):
+    ws_kt.conditional_formatting.add(rr_all, CellIsRule(operator='equal', formula=['"Không đạt"'], fill=BADF, font=F(bold=True, color='9C0006')))
+    ws_kt.conditional_formatting.add(rr_all, CellIsRule(operator='equal', formula=['"Đạt"'], fill=OKF))
+    ws_kt.conditional_formatting.add(rr_all, CellIsRule(operator='equal', formula=['"CHƯA KẾT LUẬN"'], fill=PatternFill('solid', fgColor='FCE5CD'), font=F(bold=True, color='7F4F00')))
 ws_kt['A4'] = ('Chịu cắt: K = Nv/Nb,min. Ma sát: K = Nv/Qbh. Mặt bích: K kéo = Nt/Ntb (188); cắt qua bu lông thì thêm K = Nv/Nb,min và (190); cắt bằng ma sát thì '
-               'K = Nv/(Qbh·(1 − Nt/Pb)) (14.3.6). K tiết diện thực: (4) với An hoặc A theo 14.3.11. Chi tiết từng bước: trang Thuyết minh.')
-ws_kt['A4'].font = F(size=9, italic=True); ws_kt.merge_cells(f'A4:{KX["cau"]}4'); ws_kt['A4'].alignment = WRAP; ws_kt.row_dimensions[4].height = 28
+               'K = Nv/(Qbh·(1 − Nt/Pb)) (14.3.6), Nt ≥ Pb thì hết ma sát (K = 99). K tiết diện thực: (4) với An hoặc A theo 14.3.11. Thép góc đơn: (5) theo 7.1.1.3. '
+               'Nội lực ngoài sơ đồ (mô men, lực cắt phương không chọn > max(1; 10 %), xoắn, mô men đổi chiều ở mặt bích một phía, lỗi số liệu): "CHƯA KẾT LUẬN". Chi tiết: trang Thuyết minh.')
+ws_kt['A4'].font = F(size=9, italic=True); ws_kt.merge_cells(f'A4:{KX["kl"]}4'); ws_kt['A4'].alignment = WRAP; ws_kt.row_dimensions[4].height = 40
 KR = lambda key: f"{q(S_KT)}!${KX[key]}${R0}:${KX[key]}${R0 + NR - 1}"
 
 # =========================================================== THUYẾT MINH
@@ -405,14 +457,15 @@ def line(lab, sym, form, val, unit, ref, fmt='0.00', bold=False):
 sec('1. CĂN CỨ TÍNH TOÁN')
 for t in ['TCVN 5575:2024 Thiết kế kết cấu thép: 6.4 và Bảng 5 (cường độ tính toán của liên kết một bu lông); 14.2 (liên kết bu lông); 14.3 (liên kết ma sát); 15.9 (liên kết mặt bích); Bảng 1, 3, 43, 44, 45; Phụ lục C (vật liệu dùng cho liên kết).',
           'TCVN 2737:2023 Tải trọng và tác động: tổ hợp tải trọng dùng để xác định nội lực tính toán.',
-          'Nội lực tính toán (P, V2, V3, M2, M3) lấy nguyên từ kết quả phân tích ETABS tại vị trí liên kết, theo hệ trục địa phương của thanh. Bảng tính không tự giải lại kết cấu.',
+          'Nội lực tính toán (P, V2, V3, T, M2, M3) lấy nguyên từ kết quả phân tích ETABS tại mặt cắt đầu thanh có liên kết, theo hệ trục địa phương của thanh. Thanh có vùng cứng đầu thanh (End Length Offsets) thì ETABS xuất nội lực đầu thanh tại mặt vùng cứng: lấy dòng có Station = Offset I (đầu I) hoặc L − Offset J (đầu J). Mỗi bước kết quả (Max, Min…) của mỗi tổ hợp là một dòng. Bảng tính không tự giải lại kết cấu.',
           'Thông số cấu tạo (bu lông, bản thép, khoảng cách) do người thiết kế nhập theo bản vẽ, ở trang Cấu tạo.']:
     para('– ' + t)
 sec('2. GIẢ THIẾT VÀ PHẠM VI')
-for t in ['Nhóm bu lông chịu cắt (Chịu cắt, Ma sát): lực dọc N và lực cắt V phân phối đều cho các bu lông (14.2.10, 14.3.4); mô men trong mặt phẳng nhóm phân phối tỉ lệ với khoảng cách đến trọng tâm nhóm (14.2.11); bu lông chịu lực lớn nhất kiểm tra theo hợp lực (14.2.12). Nhóm là lưới đều nc × nr; các thành phần cộng theo trị tuyệt đối tại bu lông góc, thiên về an toàn.',
-          'Mặt bích (15.9.6, 15.9.7): bu lông chịu kéo do mô men phân phối tuyến tính theo khoảng cách đến trục quay đặt tại trọng tâm cánh chịu nén, Nt = M·y1/(m·Σyi²) + N/n với N > 0 là kéo (lực nén không được kể để giảm lực kéo). Mô men lấy trị tuyệt đối, nghĩa là bố trí bu lông coi như đối xứng hoặc người dùng khai riêng từng chiều mô men; lực cắt chia đều cho các bu lông đã khai (phía chịu kéo), thiên về an toàn. Đây là phương pháp gần đúng mà 15.9.7 cho phép; độ bền của bản mặt bích và cánh cột (15.9.8 c, 15.9.9) chưa kiểm tra trong bảng tính này.',
-          'Lực cắt phân phối đều cho các bu lông. Mô men xoắn T của ETABS không dùng.',
-          'Không gồm: đường hàn, bản mặt bích chịu uốn, cánh và bụng cột trong vùng nút, phá hoại cắt khối, bu lông neo (Phụ lục L), mỏi.']:
+for t in ['Nhóm bu lông chịu cắt (Chịu cắt, Ma sát): lực dọc N và lực cắt V phân phối đều cho các bu lông (14.2.10, 14.3.4); mô men trong mặt phẳng nhóm, kể cả V·e, phân phối tỉ lệ với khoảng cách đến trọng tâm nhóm (14.2.11); bu lông chịu lực lớn nhất kiểm tra theo hợp lực (14.2.12). Nhóm là lưới đều nc × nr; các thành phần cộng theo trị tuyệt đối tại bu lông góc, thiên về an toàn. Khoảng cách a, s trong γb2 đo dọc phương lực chủ đạo đã chọn; phương lực thay đổi: s = min(px; py), a = min(a; c). L của 14.2.10 lấy theo đường chéo lưới.',
+          'Mặt bích (15.9.6, 15.9.7): bu lông chịu kéo do mô men phân phối tuyến tính theo khoảng cách đến trục quay đặt tại trọng tâm cánh chịu nén, Nt = M·ymax/(m·Σyi²) + max(N; 0)/n (lực nén không được kể để giảm lực kéo). Chọn "M3 và M2 đồng thời": cộng thêm M2·xmax/Σxi² (phân phối đàn hồi theo khoảng cách ngang). Bố trí đối xứng: các hàng lặp lại đối xứng, chịu được mô men hai chiều; bố trí một phía: dòng có mô men ngược chiều đã khai được ghi ngoài phạm vi. Lực cắt chia đều cho mọi bu lông. Độ bền bản mặt bích và cánh cột (15.9.8 c, 15.9.9) chưa kiểm tra trong bảng tính này.',
+          'Tiết diện thực: (4) với |N| (kéo hoặc nén), fy > 440 MPa thay fyd bằng fud/1,3 (7.1.1.1); liên kết ma sát dùng A hoặc 1,18An (tải tĩnh), An (tải động) theo 14.3.11 với toàn bộ lực dọc. Thép góc đơn chịu kéo nối một cánh bằng một hàng bu lông, fy ≤ 380 MPa: thêm (5) với α1, α2, β của Bảng 6, chỉ khi 1,2d ≤ c ≤ 0,5b và không quá 4 bu lông.',
+          'Kết luận "ĐẠT" chỉ khi K ≤ 1, đạt cấu tạo và nội lực nằm trong sơ đồ. "CHƯA KẾT LUẬN" khi có nội lực chưa được xét: mô men hoặc lực cắt phương không chọn lớn hơn max(1; 10 %) phần đang xét (mặt bích), mô men xoắn T > max(1 kN·m; 10 % M), một bu lông chịu mô men, mô men đổi chiều ở mặt bích một phía, thép góc ngoài phạm vi (5), hoặc lỗi số liệu. Các ngưỡng này là quy ước của bảng tính, giống ứng dụng web.',
+          'Không gồm: đường hàn, bản mặt bích chịu uốn, cánh và bụng cột trong vùng nút, phá hoại cắt khối, bu lông neo và chân cột (Phụ lục L, tính ở ứng dụng web), mỏi.']:
     para('– ' + t)
 sec('3. SỐ LIỆU ĐẦU VÀO')
 thead()
@@ -422,9 +475,10 @@ line('Kiểu liên kết', '', f'={KV("type")}', '', '', '14.2, 14.3, 15.9', Non
 line('Lực dọc (kéo dương)', 'N', 'P của ETABS', f'={KV("N")}', 'kN', 'ETABS')
 line('Lực cắt', 'V', f'="Lấy theo "&{CV("vsel")}', f'={KV("V")}', 'kN', 'ETABS')
 line('Mô men', 'M', f'="Lấy theo "&{CV("msel")}', f'={KV("M")}', 'kN·m', 'ETABS')
+line('Mô men M2 (dùng khi chọn M3 và M2 đồng thời)', '|M2|', 'M2 của ETABS', f'={KV("M2")}', 'kN·m', 'ETABS')
 line('Bu lông', '', f'="Cấp "&{CV("cls")}&", M"&{CV("db")}&", cấp chính xác "&{CV("acc")}&", "&{CV("nv")}&" mặt phẳng cắt"', f'={KV("n")}', 'bu lông', 'Bảng C.2, C.6', '0')
 line('Đường kính lỗ', 'd', '= db + δ', f'={CV("d0")}', 'mm', 'Chú thích 1 Bảng 43', '0.0')
-line('Bố trí', '', f'=IF({CV("fl")}=1,{CV("nyr")}&" hàng × "&{CV("m")}&" bu lông; y1 = "&{CV("y1m")}&" mm; Σyi² = "&FIXED({CV("y2")},0,TRUE)&" mm²",{CV("nc")}&" cột × "&{CV("nr")}&" hàng; px = "&{CV("px")}&" mm, py = "&{CV("py")}&" mm; e = "&{CV("e")}&" mm")', '', '', 'Trang Cấu tạo', None)
+line('Bố trí', '', f'=IF({CV("fl")}=1,{CV("nyr")}&" hàng × "&{CV("m")}&" bu lông"&IF({CV("sym")}="Có",", đối xứng hai phía","")&"; ymax = "&{CV("y1m")}&" mm; Σyi² = "&FIXED({CV("y2")},0,TRUE)&" mm²",{CV("nc")}&" cột × "&{CV("nr")}&" hàng; px = "&{CV("px")}&" mm, py = "&{CV("py")}&" mm; e = "&{CV("e")}&" mm")', '', '', 'Trang Cấu tạo', None)
 line('Chiều dày nhỏ nhất cùng trượt về một phía', 'Σt', '', f'={CV("st")}', 'mm', '(187)', '0')
 line('Thép cấu kiện được liên kết', 'fy / fu', f'=FIXED({CV("fy")},0,TRUE)&" / "&FIXED({CV("fu")},0,TRUE)&" MPa; γm = "&FIXED({CV("gm")},2,TRUE)&"; γc = "&FIXED({CV("gc")},2,TRUE)', f'={CV("fu")}', 'MPa', 'Bảng 1, 3', '0')
 sec('4. CƯỜNG ĐỘ TÍNH TOÁN')
@@ -455,35 +509,43 @@ line('Mô men dùng để phân phối', 'Mt', f'=IF({CV("fl")}=1,"= M","= M + V
 line('Thành phần theo x', 'Fx', f'=IF({CV("fl")}=1,"—","= |N|/n + Mt·ymax/Σr²; ymax = "&FIXED({CV("ym")},0,TRUE)&" mm, Σr² = "&FIXED({CV("r2")},0,TRUE)&" mm²")', f'={KV("Fx")}', 'kN', '14.2.10, 14.2.11')
 line('Thành phần theo y', 'Fy', f'=IF({CV("fl")}=1,"= V/n","= V/n + Mt·xmax/Σr²; xmax = "&FIXED({CV("xm")},0,TRUE)&" mm")', f'={KV("Fy")}', 'kN', '14.2.10, 14.2.11')
 line('Lực cắt một bu lông (hợp lực)', 'Nv', '= √(Fx² + Fy²)', f'={KV("Nv")}', 'kN', '14.2.12', bold=True)
-line('Lực kéo một bu lông', 'Nt', f'=IF({CV("fl")}=1,"= M·y1/(m·Σyi²) + max(N; 0)/n","Không có")', f'={KV("Nt")}', 'kN', '15.9.7, phân phối tuyến tính', bold=True)
+line('Lực kéo một bu lông', 'Nt', f'=IF({CV("fl")}=1,IF({CV("msel")}="M3 và M2 đồng thời","= M3·ymax/(m·Σyi²) + M2·xmax/Σxi² + max(N; 0)/n; xmax = "&FIXED({CV("xg")},0,TRUE)&" mm, Σxi² = "&FIXED({CV("x2")},0,TRUE)&" mm²","= M·ymax/(m·Σyi²) + max(N; 0)/n"),"Không có")', f'={KV("Nt")}', 'kN', '15.9.7, phân phối tuyến tính', bold=True)
 sec('7. KIỂM TRA')
 thead()
 line('Chịu cắt hoặc trượt', 'K1', f'=IF({CV("fr")}=1,IF({CV("fl")}=1,"Nv/(Qbh·(1 − Nt/Pb)) = "&FIXED({KV("Nv")},2,TRUE)&"/"&FIXED({KV("cap")},2,TRUE),"Nv/Qbh = "&FIXED({KV("Nv")},2,TRUE)&"/"&FIXED({KV("cap")},2,TRUE)),"Nv/Nb,min = "&FIXED({KV("Nv")},2,TRUE)&"/"&FIXED({KV("cap")},2,TRUE))', f'={KV("Kv")}', '≤ 1', f'=IF({CV("fr")}=1,"14.3.5, 14.3.6","14.2.11, 14.2.12")', '0.000', True)
 line('Chịu kéo', 'K2', f'=IF({CV("fl")}=1,"Nt/Ntb = "&FIXED({KV("Nt")},2,TRUE)&"/"&FIXED({CV("Ntb")},2,TRUE),"Không áp dụng")', f'=IF({CV("fl")}=1,{KV("Kt")},"—")', '≤ 1', '(188), 14.2.13', '0.000', True)
 line('Đồng thời cắt và kéo', 'K3', '√[(Nv/Nvb)² + (Nt/Ntb)²]', f'=IF(AND({CV("fl")}=1,{CV("fr")}=0),{KV("K190")},"—")', '≤ 1', '(190)', '0.000', True)
-line('Bền tiết diện thực của bản thép', 'K4', f'=IF(OR({CV("fl")}=1,{CV("Aef")}<=0),"Không kiểm tra","|N|/(A·fyd·γc); An = "&FIXED({CV("An")},0,TRUE)&" mm², A dùng = "&FIXED({CV("Aef")},0,TRUE)&" mm²")', f'=IF(OR({CV("fl")}=1,{CV("Aef")}<=0),"—",{KV("Kn")})', '≤ 1', '(4), 7.1.1.2, 14.3.11', '0.000', True)
+line('Bền tiết diện thực của bản thép', 'K4', f'=IF(OR({CV("fl")}=1,{CV("Aef")}<=0),"Không kiểm tra","|N|/(A·f·γc); An = "&FIXED({CV("An")},0,TRUE)&" mm², A dùng = "&FIXED({CV("Aef")},0,TRUE)&" mm², f = "&FIXED({CV("fdn")},1,TRUE)&" MPa")', f'=IF(OR({CV("fl")}=1,{CV("Aef")}<=0),"—",{KV("Kn")})', '≤ 1', '(4), 7.1.1.1, 7.1.1.2, 14.3.11', '0.000', True)
+line('Thép góc đơn nối một cánh', 'K5', f'=IF({CV("g5")}=1,"N·γu/(An·fud·γc1), γu = 1,3; An1 = "&FIXED({CV("An1")},0,TRUE)&" mm², α1 = "&FIXED({CV("al1")},2,TRUE)&", α2 = "&FIXED({CV("al2")},2,TRUE)&", β = "&FIXED({CV("be6")},2,TRUE)&", γc1 = "&FIXED({CV("gc1")},3,TRUE),"Không áp dụng")', f'=IF({CV("g5")}=1,{KV("K5")},"—")', '≤ 1', '(5), 7.1.1.3, Bảng 6', '0.000', True)
 line('Hệ số sử dụng lớn nhất', 'K', '', f'={KV("Kmax")}', '', '', '0.000', True)
 line('Kết luận về cường độ', '', '', f'={KV("res")}', '', '', None, True)
+line('Ghi chú: ngoài phạm vi sơ đồ', '', f'=IF(LEN({KV("note")})>0,{KV("note")},"Không có")', '', '', '', None)
+line('Lưu ý', '', f'=IF(LEN({KV("warn")})>0,{KV("warn")},"Không có")', '', '', '', None)
 sec('8. KIỂM TRA CẤU TẠO (Bảng 43, 14.3.7)')
 thead()
-CHK = [('chk1', 'Khoảng cách tối thiểu giữa tâm lỗ', 'kmn'), ('chk2', 'Khoảng cách tối đa giữa tâm lỗ (hàng ngoài)', 'kmx'), ('chk3', 'Đến mép, dọc phương lực', None),
-       ('chk4', 'Đến mép, vuông góc phương lực', None), ('chk5', 'Đến mép, tối đa', None), ('chk6', 'Ma sát: Σt ≤ 4db', None)]
-for k, lab, lim in CHK:
-    line(lab, '', f'="Giới hạn "&FIXED({CV(lim)},0,TRUE)&" mm"' if lim else '', f'={CV(k)}', '', 'Bảng 43' if k != 'chk6' else '14.3.7', None)
+CHK = [('chk0', 'Cấp độ bền 8.8 trở lên (ma sát, mặt bích)', None, '5.2.2.2, 14.3.2'), ('chkA', 'Cấp chính xác và δ', None, 'Chú thích 1 Bảng 43'),
+       ('chk1', 'Khoảng cách tối thiểu giữa tâm lỗ (dọc phương lực / phương kia)', 'kmf', 'Bảng 43, Chú thích 4'), ('chk2', 'Khoảng cách tối đa giữa tâm lỗ (hàng ngoài)', 'kmx', 'Bảng 43'),
+       ('chk3', 'Đến mép, dọc phương lực', None, 'Bảng 43'), ('chk4', 'Đến mép, vuông góc phương lực', None, 'Bảng 43'), ('chk5', 'Đến mép, tối đa', None, 'Bảng 43'),
+       ('chk6', 'Ma sát: Σt ≤ 4db', None, '14.3.7'), ('chk7', 'Mặt bích đối xứng: 2·ymin − (h − tf) ≥ kmf', 'kmf', 'Bảng 43')]
+for k, lab, lim, ref in CHK:
+    line(lab, '', (f'="Giới hạn "&FIXED({CV(lim)},0,TRUE)&" / "&FIXED({CV("kmn")},0,TRUE)&" mm"' if k == 'chk1' else f'="Giới hạn "&FIXED({CV(lim)},0,TRUE)&" mm"') if lim else '', f'={CV(k)}', '', ref, None)
 line('Kết luận về cấu tạo', '', '', f'={CV("cau")}', '', '', None, True)
+line('KẾT LUẬN CHUNG CỦA DÒNG NỘI LỰC', '', 'ĐẠT: K ≤ 1, đạt cấu tạo, nội lực trong sơ đồ', f'={KV("kl")}', '', '', None, True)
 sec('9. TỔNG HỢP CÁC LIÊN KẾT')
-header(ws, r, 'ABCDEF', ['Mã liên kết', 'Mô tả', 'Số dòng nội lực', 'K lớn nhất', 'Cường độ', 'Cấu tạo'], 20); r += 1
+header(ws, r, 'ABCDEFG', ['Mã liên kết', 'Mô tả', 'Số dòng nội lực', 'K lớn nhất', 'Cường độ', 'Cấu tạo', 'Kết luận'], 20); r += 1
 for i, c in enumerate(COLS):
     idc = f"{q(S_CT)}!{c}${ROWS['id']}"
     put(ws, f'A{r}', f'=IF({idc}="","",{idc})', al=CEN); put(ws, f'B{r}', f'=IF({idc}="","",{q(S_CT)}!{c}${ROWS["desc"]})', al=WRAP)
     put(ws, f'C{r}', f'=IF({idc}="","",COUNTIF({KR("lk")},{idc}))', al=CEN, fmt='0')
     put(ws, f'D{r}', f'=IF(OR({idc}="",C{r}=0),"",SUMPRODUCT(MAX(({KR("lk")}={idc})*{KR("Kz")})))', al=CEN, fmt='0.000')
     put(ws, f'E{r}', f'=IF(D{r}="","",IF(D{r}<=1,"Đạt","Không đạt"))', al=CEN); put(ws, f'F{r}', f'=IF({idc}="","",{q(S_CT)}!{c}${ROWS["cau"]})', al=CEN)
+    put(ws, f'G{r}', f'=IF({idc}="","",IF(C{r}=0,"THIẾU NỘI LỰC",IF(SUMPRODUCT(({KR("lk")}={idc})*(LEN({KR("note")})>0))>0,"CHƯA KẾT LUẬN",IF(AND(D{r}<=1,F{r}="Đạt"),"ĐẠT","KHÔNG ĐẠT"))))', F(bold=True), al=CEN)
     r += 1
 tm_res = f'D20:D{r}'
-ws.conditional_formatting.add(f'A8:F{r}', CellIsRule(operator='equal', formula=['"Không đạt"'], fill=BADF, font=F(bold=True, color='9C0006')))
-ws.conditional_formatting.add(f'A8:F{r}', CellIsRule(operator='equal', formula=['"Đạt"'], fill=OKF))
-for c, w in zip('ABCDEF', (42, 10, 58, 13, 8, 22)): ws.column_dimensions[c].width = w
+ws.conditional_formatting.add(f'A8:G{r}', CellIsRule(operator='equal', formula=['"Không đạt"'], fill=BADF, font=F(bold=True, color='9C0006')))
+ws.conditional_formatting.add(f'A8:G{r}', CellIsRule(operator='equal', formula=['"Đạt"'], fill=OKF))
+for t in ('"CHƯA KẾT LUẬN"', '"THIẾU NỘI LỰC"'): ws.conditional_formatting.add(f'A8:G{r}', CellIsRule(operator='equal', formula=[t], fill=PatternFill('solid', fgColor='FCE5CD'), font=F(bold=True, color='7F4F00')))
+for c, w in zip('ABCDEFG', (42, 10, 58, 13, 8, 22, 16)): ws.column_dimensions[c].width = w
 ws.page_setup.orientation = 'portrait'; ws.page_setup.paperSize = 9; ws.page_setup.fitToWidth = 1; ws.page_setup.fitToHeight = 0
 ws.sheet_properties.pageSetUpPr.fitToPage = True; ws.print_title_rows = '1:2'
 
@@ -497,8 +559,8 @@ rows = [
     ('Nền xanh / đỏ', 'Đạt / Không đạt.'),
     ('Các bước', ''),
     ('1. Cấu tạo', 'Khai mỗi liên kết ở một cột (LK1 … LK10): kiểu liên kết, bu lông, bố trí, bản thép. Cột "Hướng dẫn nhập" ghi căn cứ và cách lấy từng thông số. Cuối trang có phần kiểm tra cấu tạo theo Bảng 43.'),
-    ('2. Nội lực', 'Trong ETABS: Display → Show Tables → Analysis Results → Element Output → Frame Output → Element Forces (Beams / Columns / Braces). Lọc thanh có liên kết, lấy dòng tại đầu thanh (Station = 0 hoặc bằng chiều dài), chọn các tổ hợp "Chịu lực", rồi dán P, V2, V3, T, M2, M3 vào trang Nội lực. Ghi mã liên kết ở cột "Mã LK". Đơn vị kN và kN·m.'),
-    ('3. Kiểm tra', 'Mỗi dòng nội lực được kiểm tra riêng. K ≤ 1 là đạt.'),
+    ('2. Nội lực', 'Trong ETABS: Display → Show Tables → Analysis Results → Element Output → Frame Output → Element Forces (Beams / Columns / Braces). Lọc thanh có liên kết, lấy dòng tại mặt cắt đầu thanh: Station = 0 hoặc bằng chiều dài; thanh có vùng cứng đầu thanh (Assign → Frame → End Length Offsets) thì ETABS xuất nội lực đầu thanh tại mặt vùng cứng, Station = Offset I hoặc L − Offset J. Chọn mọi tổ hợp "Chịu lực" và mọi bước (Max, Min), rồi dán P, V2, V3, T, M2, M3 vào trang Nội lực. Ghi mã liên kết ở cột "Mã LK". Đơn vị kN và kN·m. Ứng dụng web làm bước này tự động từ tệp XML.'),
+    ('3. Kiểm tra', 'Mỗi dòng nội lực được kiểm tra riêng. Kết luận: ĐẠT (K ≤ 1 và đạt cấu tạo), KHÔNG ĐẠT, hoặc CHƯA KẾT LUẬN khi có nội lực ngoài sơ đồ tính (xem cột "Ghi chú"). Cột "Lưu ý" ghi các giả thiết cần nêu trong hồ sơ.'),
     ('4. Thuyết minh', 'Mặc định trình bày dòng có K lớn nhất; nhập số STT để xem dòng khác. Cuối trang là bảng tổng hợp mọi liên kết. In trang này để đưa vào hồ sơ.'),
     ('Kiểu liên kết', ''),
     ('Chịu cắt', 'Bu lông thường (cấp 5.6 … 10.9), lực truyền bằng cắt thân bu lông và ép mặt: nối thanh giằng vào bản mã, nối dầm phụ vào dầm chính, bản ghép bụng không siết có kiểm soát. TCVN 5575:2024 14.2.9 đến 14.2.12.'),
@@ -506,11 +568,12 @@ rows = [
     ('Mặt bích, cắt qua bu lông', 'Nối xà – cột, nối xà – xà bằng bản mặt bích; bu lông chịu kéo do mô men và lực dọc, đồng thời chịu cắt. 14.2.13, 15.9.6.'),
     ('Mặt bích, cắt bằng ma sát', 'Như trên nhưng bu lông siết có kiểm soát, lực cắt truyền bằng ma sát, kể đến giảm lực siết do lực kéo. 14.3.6, 15.9.6.'),
     ('Chưa gồm', ''),
-    ('', 'Độ bền bản mặt bích, cánh cột và bụng cột vùng nút (15.9.8 c, 15.9.9); đường hàn (14.1); phá hoại cắt khối; bu lông neo (Phụ lục L); tải trọng mỏi; xoắn. Cần kiểm tra riêng.'),
+    ('', 'Độ bền bản mặt bích, cánh cột và bụng cột vùng nút (15.9.8 c, 15.9.9); đường hàn (14.1); phá hoại cắt khối; bu lông neo và chân cột (Phụ lục L, có trong ứng dụng web); tải trọng mỏi; xoắn. Cần kiểm tra riêng.'),
     ('Ghi chú về số liệu của tiêu chuẩn', ''),
     ('fvb, ftb', 'Lấy trị nhỏ hơn giữa Bảng C.4 và công thức Bảng 5. Cấp 5.8: Bảng C.4 ghi 210 MPa, công thức cho 205 MPa.'),
     ('fcb', 'Tính bằng công thức Bảng 5 với γm nhập. Bảng C.5 cho trị số tương ứng γm = 1,025 (lớn hơn khoảng 2,5 %).'),
-    ('Dữ liệu ví dụ', 'Ba liên kết LK1 … LK3 và 7 dòng nội lực là số liệu minh hoạ để thấy cách nhập; xoá hoặc ghi đè bằng số liệu công trình.'),
+    ('Dữ liệu ví dụ', 'Ba liên kết LK1 … LK3 và 7 dòng nội lực là số liệu minh hoạ để thấy cách nhập: LK1 thép góc đơn (có công thức (5)), LK2 ma sát với phương lực thay đổi, LK3 mặt bích đối xứng với M3 và M2 đồng thời. Xoá hoặc ghi đè bằng số liệu công trình.'),
+    ('Phiên bản', 'Đồng bộ với ứng dụng web Steel Structural Design sau các đợt rà soát GEM, COD ngày 18/12/2026 (commit 8854081).'),
 ]
 r = 4
 for a, b in rows:
