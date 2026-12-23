@@ -1,0 +1,16 @@
+.git
+.github
+.gitignore
+.nojekyll
+.assetsignore
+.cloudflare
+.venv
+node_modules
+ref
+output
+tests
+tools
+package.json
+serve.mjs
+*.md
+*.xlsx
